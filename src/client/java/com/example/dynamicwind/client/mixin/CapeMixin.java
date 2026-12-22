@@ -1,5 +1,10 @@
 package com.example.dynamicwind.client.mixin;
 
+import com.example.dynamicwind.MustVeBeenTheWind;
+import com.example.dynamicwind.client.WindSettings;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.player.PlayerSkin;
 import com.example.dynamicwind.Wind;
 import com.example.dynamicwind.WindField;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -14,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class CapeMixin {
     @Inject(method = "extractCapeState", at = @At("TAIL"))
     private void wind$flutter(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+        if (WindSettings.INSTANCE.testCape && avatar == Minecraft.getInstance().player) {
+            PlayerSkin skin = state.skin;
+            var cape = new ClientAsset.ResourceTexture(MustVeBeenTheWind.id("test_cape"));
+            state.skin = new PlayerSkin(skin.body(), cape, skin.elytra(), skin.model(), skin.secure());
+            state.showCape = true;
+        }
         if (!state.showCape) return;
         Wind wind = WindField.at(avatar, partialTick);
         double yaw = Math.toRadians(state.bodyRot);

@@ -14,6 +14,9 @@
 	"icon": "assets/mustve-been-the-wind/icon.png",
 	"environment": "*",
 	"entrypoints": {
+		"modmenu": [
+			"com.example.dynamicwind.client.WindModMenu"
+		],
 		"main": [
 			"com.example.dynamicwind.MustVeBeenTheWind"
 		],
