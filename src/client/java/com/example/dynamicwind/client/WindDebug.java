@@ -57,6 +57,7 @@ final class WindDebug {
         var player = client.player;
         if (!SETTINGS.hud || player == null || client.level == null) return;
         Wind wind = WindField.at(player, 0);
+        var air = WindField.conditions(client.level, player.blockPosition(), 0);
         double speed = Math.hypot(wind.x(), wind.z());
         double bearing = wind.bearing();
         String toward = DIRECTIONS[(int) Math.round(bearing / 45) % 8];
@@ -66,13 +67,14 @@ final class WindDebug {
             speed == 0 ? "WIND   Calm" : String.format(Locale.ROOT, "WIND   %.1f b/s  %s  %03d°",
                 speed * 10, toward, Math.round(bearing) % 360),
             WindField.weather(client.level) + "   Highway " + Math.round(100 * wind.highway()) + "%",
-            String.format(Locale.ROOT, "Lift      +%.2f b/s²", wind.lift() * 400),
+            String.format(Locale.ROOT, "Lift      %+.2f b/s²", wind.lift() * 400),
+            String.format(Locale.ROOT, "Air   %.1f°C   %.0f hPa", air.temperature(), air.pressure()),
             String.format(Locale.ROOT, "Altitude   Y %d", player.getBlockY()),
             player.isFallFlying() ? String.format(Locale.ROOT, "Glide     %+.2f%% / tick", bonus * 100)
                 : "Glide      Inactive"
         };
-        graphics.fill(6, 6, 151, 74, 0xd0111c2b);
-        graphics.fill(6, 6, 8, 74, color(speed));
+        graphics.fill(6, 6, 151, 86, 0xd0111c2b);
+        graphics.fill(6, 6, 8, 86, color(speed));
         for (int i = 0; i < lines.length; i++) {
             graphics.text(client.font, lines[i], 14, 12 + i * 12, i == 0 ? color(speed) : 0xffe6edf7);
         }

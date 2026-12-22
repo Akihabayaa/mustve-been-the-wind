@@ -5,7 +5,7 @@ A Fabric mod for **Minecraft Java Edition 26.3**. The Overworld has a changing w
 ## Playing
 
 - Glide with an Elytra under open sky. A tailwind increases horizontal speed and a headwind slows you down. The effect follows your actual movement, so a crosswind has little effect.
-- Look for **white streaks** following fast air through winding highways. A low wind rush fades in when you glide with the flow. **Cyan spirals** mark rising air. Try circling inside one to extend a glide. Both effects start above sea level + 4 blocks and reach full strength at sea level + 27.
+- Look for **white streaks** following fast air through winding highways. A low wind rush fades in when you glide with the flow. **Cyan spirals** mark rising air. Try circling inside one to extend a glide. Streaks are hidden on foot and within six blocks of the local surface, fading in up to 28 blocks of clearance. The debug arrow overlay is independent.
 - Rain adds up to 50% to the base wind, and a full thunderstorm adds up to 125%. Storms also shift the direction. Wind changes gradually with the weather and the route overhead.
 - Oceans and mountains have stronger winds. Forests, jungles and taigas are calmer. Wind generally strengthens with altitude.
 - Watch a visible cape in third person to see the wind. Vanilla hides the cape when wearing an Elytra.
@@ -13,13 +13,25 @@ A Fabric mod for **Minecraft Java Edition 26.3**. The Overworld has a changing w
 
 Flight and capes use biome exposure and sky visibility. Plant movement approximates the regional wind using time, position and height. It can appear under cover. It uses Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may disable it.
 
+## How the wind works
+
+The simulation combines a regional wind field with local terrain. Loaded heightmaps provide windward, leeward and side profiles at 4 and 20 blocks. Wind turns toward lower terrain, rises against slopes, accelerates over crests and through passes, and slows behind obstacles. Nearby trees increase drag. Surface effects fade with height.
+
+The daylight clock drives heating and nighttime cooling. Biome temperature, height, rain and water moderate the temperature estimate. Warm ground supports stronger thermals. Across sea-level shorelines, the local breeze blows inland by day and offshore at night. A stronger prevailing wind can mask that reversal.
+
+The model uses Z = 0 as the equator. Negative Z is north. Tropical easterlies, mid-latitude westerlies and polar easterlies bias the regional wind. A latitude-dependent rotation turns airflow right in the north and left in the south. Moving low-pressure zones encourage lift and convergence. High pressure favors sinking air. Vanilla weather influences these simulated conditions. The mod leaves Minecraft's rain and cloud schedules alone.
+
+Temperature in °C and sea-level pressure in hPa are gameplay estimates. The heightmap model cannot resolve tunnels, overhangs or individual gaps below the canopy.
+
 ## Wind tools
 
 Press **K** in a world or open **Mods → Must've Been the Wind → Configure** with optional [Mod Menu 21.0.0](https://www.curseforge.com/minecraft/mc-mods/modmenu/files/8958984). Press **J** to toggle the readout and **M** for the forecast. All three keys can be rebound in Controls.
 
 ### Forecast
 
-The north-up map samples a 13 × 13 grid around the player every 16 blocks. Arrows point downwind. The color scale adapts to the strongest wind on the map. A white bar marks a highway and a purple square marks lift. Hover to inspect coordinates, wind speed, heading, lift and highway intensity. Cycle between player height, Y 128 and Y 192. Near the ground the map starts at Y 128.
+The north-up map draws surface blocks, shorelines and shaded relief from loaded chunks. Drag to pan, scroll or use **+ / −** to zoom, and press **Center** to follow your player again. **Show terrain** removes the speed shading while keeping flow lines and readings visible. Hatched regions have no loaded terrain.
+
+Arrows point downwind and labels show speed in blocks per second. The color scale adjusts to the strongest wind in view. Dashed white outlines mark highways and violet outlines mark updrafts. Hover to inspect coordinates, temperature, pressure, speed, heading, lift and highway intensity. Cycle between player height, Y 128 and Y 192. Near the ground the map starts at Y 128.
 
 **Now**, **+30s** and **+60s** show exposed air at the selected height with current weather held constant. Unloaded terrain uses neutral biome exposure. Local shelter can make the HUD calmer than the forecast.
 
@@ -45,7 +57,7 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.2.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.3.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 At game tick zero, one updraft is centered at X 56, Z 65. Test at Y 155 and compare the glide with X 0, Z 0 at the same height. World age advances independently of the daylight clock.
 

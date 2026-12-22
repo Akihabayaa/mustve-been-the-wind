@@ -1,6 +1,9 @@
 package com.example.dynamicwind;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -47,15 +50,39 @@ public final class WindField {
         if (level.dimension() != Level.OVERWORLD) return Wind.CALM;
         Wind manual = override;
         if (manual != null) return manual;
-        // A forecast beyond the view distance uses neutral exposure and never loads terrain.
-        double exposure = level.getChunkSource().getChunk(pos.getX() >> 4, pos.getZ() >> 4,
-            ChunkStatus.FULL, false) == null ? 1 : exposure(level, pos);
-        return Wind.sample(x, y, z, level.getGameTime() + (double) offset, exposure, level.getSeaLevel(),
+        var biome = surfaceBiome(level, pos);
+        Atmosphere air = atmosphere(level, biome, x, y, z, offset);
+        Wind base = Wind.sample(x, y, z, level.getGameTime() + (double) offset,
+            biome == null ? 1 : exposure(biome), level.getSeaLevel(),
             level.getRainLevel(1), level.getThunderLevel(1));
+        Wind regional = air.apply(base);
+        return biome == null ? regional : TerrainWind.apply(level, pos, regional, air.heating());
     }
 
-    private static double exposure(Level level, BlockPos pos) {
-        var biome = level.getBiome(pos);
+    public static Atmosphere conditions(Level level, BlockPos pos, int seconds) {
+        return atmosphere(level, surfaceBiome(level, pos), pos.getX() + 0.5, pos.getY() + 0.5,
+            pos.getZ() + 0.5, seconds * 20);
+    }
+
+    private static Atmosphere atmosphere(Level level, Holder<Biome> biome, double x, double y,
+                                          double z, float offset) {
+        return Atmosphere.at(x, y, z, level.getGameTime() + (double) offset,
+            level.getOverworldClockTime() + (double) offset,
+            biome == null ? 0.8 : biome.value().getBaseTemperature(), level.getSeaLevel(),
+            level.getRainLevel(1), level.getThunderLevel(1), biome != null && biome.is(BiomeTags.IS_OCEAN));
+    }
+
+    // Sample the surface even when the map is set to a high altitude. Read only loaded
+    // chunks, including at the edge of the forecast or server simulation distance.
+    private static Holder<Biome> surfaceBiome(Level level, BlockPos pos) {
+        int x = pos.getX(), z = pos.getZ();
+        var chunk = level.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
+        if (chunk == null) return null;
+        int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+        return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+    }
+
+    private static double exposure(Holder<Biome> biome) {
         double exposure = 1;
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_MOUNTAIN)) exposure = 1.35;
         else if (biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_HILL)) exposure = 1.15;

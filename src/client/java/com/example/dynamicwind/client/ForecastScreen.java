@@ -5,187 +5,165 @@ import com.example.dynamicwind.WindField;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 
 import java.util.Locale;
 
-/** North-up, player-centred slice of the wind field. */
 public final class ForecastScreen extends Screen {
-    private static final int GRID = 13;
-    private static final int STEP = 16;
-    private static final int INK = 0xff102338;
-    private static final int WHITE = 0xfff0f9ff;
-    private static final int MUTED = 0xffabc3d9;
-    private static final int MINT = 0xff74efda;
     private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+    private static final int WHITE = 0xfff0f9ff, MUTED = 0xffabc3d9, MINT = 0xff74efda;
+    private static final int LEFT = 7, TOP = 25;
     private final Screen parent;
-    private final Wind[] samples = new Wind[GRID * GRID];
-    private int seconds, layer, left, top, cell, side;
-    private int scale = 20;
-    private BlockPos center;
-    private long sampledAt = Long.MIN_VALUE;
+    private final WindMap map = new WindMap();
+    private int seconds, layer = -1, mapWidth, mapHeight;
+    private double scale = 1;
+    private boolean dragging;
+    private double offsetX, offsetZ;
 
     public ForecastScreen(Screen parent) {
         super(Component.literal("Wind forecast"));
         this.parent = parent;
-        // A ground-level slice hides most air routes. Start at cruise height near the ground.
-        var client = net.minecraft.client.Minecraft.getInstance();
-        if (client.player != null && client.level != null
-                && client.player.getY() < client.level.getSeaLevel() + 20) layer = 1;
+    }
+
+    private Button button(String text, int x, int w, Runnable click) {
+        return addRenderableWidget(Button.builder(Component.literal(text), b -> click.run())
+            .bounds(x, height - 25, w, 20).build());
     }
 
     @Override
     protected void init() {
-        cell = Math.min(24, Math.min((width - 148) / GRID, (height - 66) / GRID));
-        side = GRID * cell;
-        left = (width - side - 134) / 2;
-        top = (height - side) / 2 - 4;
-        int bottom = top + side + 9;
-        int buttonWidth = (side - 6) / 3;
-        for (int i = 0; i < 3; i++) {
-            int offset = i * 30;
-            String name = i == 0 ? "Now" : "+" + offset + "s";
-            var button = Button.builder(Component.literal(name), b -> {
-                seconds = offset;
-                center = null;
+        mapWidth = width - 137;
+        mapHeight = height - TOP - 49;
+        if (layer == -1 && minecraft.level != null && minecraft.player != null) {
+            layer = minecraft.player.getY() < minecraft.level.getSeaLevel() + 20 ? 1 : 0;
+        }
+        int x = LEFT;
+        int buttonWidth = Math.min(54, (width - 210) / 3);
+        for (int time : new int[]{0, 30, 60}) {
+            button(time == 0 ? "Now" : "+" + time + "s", x, buttonWidth, () -> {
+                seconds = time;
                 rebuildWidgets();
-            }).bounds(left + i * (buttonWidth + 3), bottom, buttonWidth, 20).build();
-            button.active = seconds != offset;
-            addRenderableWidget(button);
+            }).active = seconds != time;
+            x += buttonWidth + 2;
         }
-        addRenderableWidget(Button.builder(layerLabel(), b -> {
+        button(layer == 0 ? "Player Y" : layer == 1 ? "Y 128" : "Y 192", x, 54, () -> {
             layer = (layer + 1) % 3;
-            center = null;
-            b.setMessage(layerLabel());
-        }).bounds(left + side + 6, bottom, 76, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
-            .bounds(left + side + 85, bottom, 49, 20).build());
+            rebuildWidgets();
+        });
+        button("−", x + 56, 20, () -> zoom(1)).active = scale < 4;
+        button("+", x + 78, 20, () -> zoom(-1)).active = scale > 0.5;
+        button("Center", x + 100, 46, () -> { offsetX = 0; offsetZ = 0; });
+        addRenderableWidget(Button.builder(Component.literal(overlay ? "Show terrain" : "Show wind"), b -> {
+            overlay = !overlay;
+            b.setMessage(Component.literal(overlay ? "Show terrain" : "Show wind"));
+        }).bounds(width - 124, TOP + mapHeight - 21, 114, 20).build());
+        button("Back", width - 48, 41, this::onClose);
     }
 
-    private Component layerLabel() {
-        return Component.literal(layer == 0 ? "Player Y" : "Y " + (layer == 1 ? 128 : 192));
+    private void zoom(int direction) {
+        scale = Math.clamp(direction > 0 ? scale * 2 : scale / 2, 0.5, 4);
+        rebuildWidgets();
     }
 
-    private BlockPos position(int col, int row) {
-        return center.offset((col - GRID / 2) * STEP, 0, (row - GRID / 2) * STEP);
+    private boolean inside(double x, double y) {
+        return x >= LEFT && x < LEFT + mapWidth && y >= TOP && y < TOP + mapHeight;
     }
 
-    private void update(Level level, BlockPos player) {
-        long time = level.getGameTime();
-        int y = layer == 0 ? player.getY() : layer == 1 ? 128 : 192;
-        BlockPos origin = new BlockPos(player.getX(), y, player.getZ());
-        if (origin.equals(center) && time >= sampledAt && time - sampledAt < 5) return;
-        sampledAt = time;
-        center = origin;
-        double fastest = 0;
-        for (int row = 0; row < GRID; row++) {
-            for (int col = 0; col < GRID; col++) {
-                Wind sample = WindField.forecast(level, position(col, row), seconds);
-                samples[row * GRID + col] = sample;
-                fastest = Math.max(fastest, sample.speed());
-            }
-        }
-        scale = Math.max(20, (int) Math.ceil(fastest / 10) * 10);
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (!inside(x, y) || dy == 0) return super.mouseScrolled(x, y, dx, dy);
+        zoom(dy > 0 ? -1 : 1);
+        return true;
     }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        dragging = event.button() == 0 && inside(event.x(), event.y());
+        return dragging || super.mouseClicked(event, twice);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.mouseDragged(event, dx, dy);
+        offsetX = Math.clamp(offsetX - dx * scale, -2048, 2048);
+        offsetZ = Math.clamp(offsetZ - dy * scale, -2048, 2048);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
+    }
+
+    private boolean overlay = true;
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
         super.extractRenderState(draw, mouseX, mouseY, delta);
-        Level level = minecraft.level;
-        if (level == null || minecraft.player == null || level.dimension() != Level.OVERWORLD) {
+        var level = minecraft.level;
+        var player = minecraft.player;
+        if (level == null || player == null || level.dimension() != Level.OVERWORLD) {
             draw.centeredText(font, "Open the forecast in the Overworld.", width / 2, height / 2, WHITE);
             return;
         }
-        update(level, minecraft.player.blockPosition());
-        int right = left + side;
-        int info = right + 12;
-        draw.fill(left - 2, top - 22, right + 135, top + side + 2, 0xf0111d2e);
-        draw.text(font, seconds == 0 ? "WIND   /   NOW" : "WIND   /   +" + seconds + "s",
-            left + 4, top - 15, MINT);
-        draw.text(font, "N ↑", right - 22, top - 15, WHITE);
-        draw.text(font, WindField.weather(level), info, top - 15, WHITE);
-        boolean hover = mouseX >= left && mouseX < right && mouseY >= top && mouseY < top + side;
-        int col = hover ? (mouseX - left) / cell : GRID / 2;
-        int row = hover ? (mouseY - top) / cell : GRID / 2;
-        for (int r = 0; r < GRID; r++) {
-            for (int c = 0; c < GRID; c++) {
-                tile(draw, left + c * cell, top + r * cell, samples[r * GRID + c]);
-            }
+        int y = layer == 0 ? player.getBlockY() : layer == 1 ? 128 : 192;
+        var center = new BlockPos(player.getBlockX() + (int) Math.round(offsetX), y,
+            player.getBlockZ() + (int) Math.round(offsetZ));
+        int right = LEFT + mapWidth;
+        // The widgets have already been submitted. Leave the layer toggle unobscured.
+        int toggle = TOP + mapHeight - 21;
+        draw.fill(3, 3, width - 3, toggle, 0xfa0d1d2c);
+        draw.fill(3, toggle, right + 5, toggle + 20, 0xfa0d1d2c);
+        draw.fill(3, toggle + 20, width - 3, height - 28, 0xfa0d1d2c);
+        draw.text(font, "WIND   /   " + (seconds == 0 ? "NOW" : "+" + seconds + "s"), LEFT + 2, 10, MINT);
+        draw.text(font, "N ↑", right - 22, 10, WHITE);
+        draw.centeredText(font, Math.round(mapWidth * scale) + " blocks", LEFT + mapWidth / 2 + 10, 10, MUTED);
+        draw.enableScissor(LEFT, TOP, right, TOP + mapHeight);
+        map.draw(draw, font, level, center, LEFT, TOP, mapWidth, mapHeight, scale, seconds, overlay);
+        draw.disableScissor();
+        boolean hover = inside(mouseX, mouseY);
+        BlockPos pos = hover ? center.offset((int) Math.round((mouseX - LEFT - mapWidth / 2) * scale), 0,
+            (int) Math.round((mouseY - TOP - mapHeight / 2) * scale)) : center;
+        Wind wind = WindField.forecast(level, pos, seconds);
+        var air = WindField.conditions(level, pos, seconds);
+        int x = right + 8;
+        draw.text(font, WindField.weather(level) + "   /   Y " + y, x, 10, MINT);
+        draw.text(font, "X " + pos.getX(), x, TOP + 1, MUTED);
+        draw.text(font, "Z " + pos.getZ(), x, TOP + 12, MUTED);
+        String heading = COMPASS[(int) Math.round(wind.bearing() / 45) % 8];
+        draw.text(font, String.format(Locale.ROOT, "%.1f b/s  %s %d°", wind.speed(), heading,
+            Math.round(wind.bearing()) % 360), x, TOP + 29, WHITE);
+        draw.text(font, String.format(Locale.ROOT, "Lift  %+.1f b/s²", wind.lift() * 400), x, TOP + 42, WHITE);
+        draw.text(font, String.format(Locale.ROOT, "Air   %.1f°C", air.temperature()), x, TOP + 55, WHITE);
+        draw.text(font, String.format(Locale.ROOT, "%.0f hPa", air.pressure()), x, TOP + 68, WHITE);
+        draw.text(font, "Highway  " + Math.round(100 * wind.highway()) + "%", x, TOP + 81, WHITE);
+        draw.text(font, "– –   Highway", x, TOP + 102, WHITE);
+        draw.text(font, "○     Updraft", x, TOP + 115, 0xffda9bff);
+        draw.text(font, "●     Player", x, TOP + 128, 0xff7ac6ff);
+        if (mapHeight >= 178) draw.text(font, "Drag to pan", x, TOP + mapHeight - 35, MUTED);
+        int bar = TOP + mapHeight + 4;
+        for (int i = 0; i < mapWidth; i++) {
+            draw.fill(LEFT + i, bar, LEFT + i + 1, bar + 4, WindMap.color(40.0 * i / (mapWidth - 1)));
         }
-        frame(draw, left + GRID / 2 * cell, top + GRID / 2 * cell, INK);
-        frame(draw, left + col * cell, top + row * cell, WHITE);
-        Wind wind = samples[row * GRID + col];
-        BlockPos pos = position(col, row);
-        int color = WindDebug.color(wind.speed() * 2 / scale);
-        String direction = COMPASS[(int) Math.round(wind.bearing() / 45) % 8];
-        draw.text(font, col == GRID / 2 && row == GRID / 2 ? "YOUR POSITION" : "MAP SAMPLE", info, top + 3, MUTED);
-        draw.text(font, "X " + pos.getX() + "   Y " + pos.getY(), info, top + 15, WHITE);
-        draw.text(font, "Z " + pos.getZ(), info, top + 26, WHITE);
-        draw.text(font, String.format(Locale.ROOT, "%.1f b/s", wind.speed()), info, top + 41, color);
-        draw.text(font, wind.speed() < 0.01 ? "Calm" : "Toward " + direction + "  " +
-            Math.round(wind.bearing()) % 360 + "°", info, top + 53, WHITE);
-        draw.text(font, String.format(Locale.ROOT, "Lift  +%.1f b/s²", wind.lift() * 400), info, top + 65, WHITE);
-        draw.text(font, "Highway  " + Math.round(100 * wind.highway()) + "%", info, top + 77, WHITE);
-        int base = top + side - 62;
-        for (int i = 0; i < 116; i++) {
-            draw.fill(info + i, base, info + i + 1, base + 4, WindDebug.color(i * 2.0 / 115));
+        for (int v = 0; v <= 40; v += 5) {
+            draw.centeredText(font, Integer.toString(v * map.maximum() / 40),
+                LEFT + 5 + v * (mapWidth - 10) / 40, bar + 6, MUTED);
         }
-        draw.text(font, "0", info, base + 7, MUTED);
-        draw.centeredText(font, Integer.toString(scale / 2), info + 58, base + 7, MUTED);
-        String upper = scale + " b/s";
-        draw.text(font, upper, info + 116 - font.width(upper), base + 7, MUTED);
-        draw.fill(info, base + 23, info + 7, base + 25, WHITE);
-        draw.text(font, "Highway", info + 11, base + 20, WHITE);
-        draw.fill(info, base + 33, info + 4, base + 37, 0xffdc95ff);
-        draw.text(font, "Updraft", info + 11, base + 31, WHITE);
-        draw.text(font, "16 blocks per cell", info, base + 42, MUTED);
-        draw.text(font, "Current weather held", info, base + 52, MUTED);
-    }
-
-    private void tile(GuiGraphicsExtractor draw, int x, int y, Wind wind) {
-        draw.fill(x, y, x + cell, y + cell, WindDebug.color(wind.speed() * 2 / scale));
-        if (wind.highway() >= 0.4) draw.fill(x + 2, y + 1, x + cell - 2, y + 3, WHITE);
-        if (wind.lift() > 0.005) draw.fill(x + 1, y + cell - 4, x + 4, y + cell - 1, 0xff9a27cf);
-        if (wind.speed() < 0.01) return;
-        double angle = Math.atan2(wind.z(), wind.x());
-        int radius = Math.max(3, cell / 4);
-        int cx = x + cell / 2, cy = y + cell / 2;
-        int dx = (int) Math.round(radius * Math.cos(angle));
-        int dy = (int) Math.round(radius * Math.sin(angle));
-        stroke(draw, cx - dx, cy - dy, cx + dx, cy + dy);
-        for (int sign = -1; sign <= 1; sign += 2) {
-            double a = angle + sign * 0.72;
-            stroke(draw, cx + dx, cy + dy,
-                cx + dx - (int) Math.round(radius * Math.cos(a)),
-                cy + dy - (int) Math.round(radius * Math.sin(a)));
-        }
-    }
-
-    private static void stroke(GuiGraphicsExtractor draw, int x, int y, int endX, int endY) {
-        int steps = Math.max(Math.abs(endX - x), Math.abs(endY - y));
-        for (int i = 0; i <= steps; i++) {
-            int px = x + Math.round((endX - x) * i / (float) steps);
-            int py = y + Math.round((endY - y) * i / (float) steps);
-            draw.fill(px, py, px + 1, py + 1, INK);
-        }
-    }
-
-    private void frame(GuiGraphicsExtractor draw, int x, int y, int color) {
-        draw.fill(x, y, x + cell, y + 1, color);
-        draw.fill(x, y + cell - 1, x + cell, y + cell, color);
-        draw.fill(x, y, x + 1, y + cell, color);
-        draw.fill(x + cell - 1, y, x + cell, y + cell, color);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+        draw.text(font, "Speed in b/s", x, bar + 4, MUTED);
     }
 
     @Override
     public void onClose() {
         minecraft.gui.setScreen(parent);
+    }
+
+    @Override
+    public void removed() {
+        map.close();
+        super.removed();
     }
 }

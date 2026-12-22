@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 
@@ -52,17 +53,22 @@ final class WindEffects {
         }
         if (sound != null) sound.target = target;
 
-        if (!WindSettings.INSTANCE.streaks) {
+        // Use local clearance so a mountain summit is as quiet as a beach.
+        int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ());
+        double clearance = player.getY() - surface;
+        if (!WindSettings.INSTANCE.streaks || player.onGround() || clearance < 6) {
             RIBBONS.clear();
             return;
         }
         Vec3 eye = player.getEyePosition();
         long now = level.getGameTime();
-        RIBBONS.removeIf(r -> !r.draw(level, eye, now));
+        double visibility = Math.clamp((clearance - 6) / 22, 0, 1);
+        RIBBONS.removeIf(r -> !r.draw(level, eye, now, visibility));
         if (client.isPaused()) return;
 
         // Probe a fixed number of nearby locations instead of scanning the volume.
-        for (int i = 0; i < 6 && RIBBONS.size() < 96; i++) {
+        int budget = (int) (48 * visibility);
+        for (int i = 0; i < 4 && RIBBONS.size() < budget; i++) {
             double radius = i < 2 ? 19 : 49;
             Vec3 center = eye.add(offset(radius), offset(radius * 0.65) + 6, offset(radius));
             BlockPos pos = BlockPos.containing(center);
@@ -86,12 +92,12 @@ final class WindEffects {
     }
 
     private record Ribbon(Vec3 center, Wind wind, boolean spiral, long start, double phase) {
-        boolean draw(ClientLevel level, Vec3 eye, long now) {
+        boolean draw(ClientLevel level, Vec3 eye, long now, double visibility) {
             double age = (now - start) / 42.0;
             double distance = center.distanceTo(eye);
             if (age < 0 || age >= 1 || distance > 64) return false;
             double power = spiral ? wind.lift() / 0.048 : wind.highway();
-            double fade = Math.sin(age * Math.PI) * Math.clamp((64 - distance) / 20, 0, 1)
+            double fade = visibility * Math.sin(age * Math.PI) * Math.clamp((64 - distance) / 20, 0, 1)
                 * (0.32 + 0.68 * power);
             double heading = Math.atan2(wind.z(), wind.x());
             double dx = Math.cos(heading), dz = Math.sin(heading);

@@ -3,6 +3,8 @@ package com.example.dynamicwind;
 public final class WindChecks {
     public static void main(String[] args) {
         Wind east = Wind.forced(10, 90, false, false);
+        checkTerrain(east);
+        checkAtmosphere();
         check(east.speed() == 10 && east.bearing() == 90, "manual speed and direction");
         check(Wind.forced(0, 0, false, false) == Wind.CALM, "manual calm");
         check(Wind.forced(15, 180, false, true).lift() == 0.048, "manual uplift");
@@ -39,6 +41,43 @@ public final class WindChecks {
             check(factor >= 0.988 && factor <= 1.0091, "bounded speed");
             check(w.lift() >= 0 && w.lift() <= 0.048, "bounded lift");
         }
+    }
+
+    private static void checkAtmosphere() {
+        Atmosphere noon = Atmosphere.at(0, 100, 0, 0, 6000, 0.8, 63, 0, 0, false);
+        Atmosphere night = Atmosphere.at(0, 100, 0, 0, 18000, 0.8, 63, 0, 0, false);
+        Atmosphere sea = Atmosphere.at(0, 100, 0, 0, 6000, 0.8, 63, 0, 0, true);
+        Atmosphere cold = Atmosphere.at(0, 100, 0, 0, 6000, -0.5, 63, 0, 0, false);
+        Atmosphere low = Atmosphere.at(340 * Math.PI, 100, 0, 0, 6000, 0.8, 63, 0, 0, false);
+        Wind column = Wind.forced(10, 90, false, true);
+        check(noon.temperature() > sea.temperature() && sea.temperature() > night.temperature(), "daily range");
+        check(noon.apply(column).lift() > night.apply(column).lift(), "daytime thermal");
+        check(noon.apply(column).lift() > cold.apply(column).lift(), "biome convection");
+        check(noon.apply(column).speed() > cold.apply(column).speed(), "warm surface mixing");
+        check(low.pressure() < noon.pressure() && low.apply(Wind.CALM).lift() > 0
+            && noon.apply(Wind.CALM).lift() < 0, "pressure motion");
+        Wind east = Wind.forced(10, 90, false, false);
+        for (int sign : new int[]{-1, 1}) {
+            Atmosphere air = Atmosphere.at(0, 90, sign * 4000, 0, 6000, 0.8, 63, 0, 0, false);
+            double turn = air.apply(east).z() - air.apply(Wind.CALM).z();
+            check(turn * sign < 0, "hemispheric deflection");
+        }
+    }
+
+    private static void checkTerrain(Wind east) {
+        Wind flat = TerrainWind.adjust(east, 0, 5, 0, 0, 0, 0, 0, 0, 0);
+        Wind slope = TerrainWind.adjust(east, 0, 5, 12, 0, 7, 0, 0, 0, 0);
+        Wind lee = TerrainWind.adjust(east, 0, 5, 0, 12, 0, 0, 0, 0, 0);
+        Wind ridge = TerrainWind.adjust(east, 0, 5, -12, -12, 0, 0, 0, 0, 0);
+        Wind forest = TerrainWind.adjust(east, 0, 5, 0, 0, 0, 0, 1, 0, 0);
+        Wind pass = TerrainWind.adjust(east, 0, 5, 0, 0, 10, 10, 0, 0, 0);
+        check(slope.lift() > 0.02 && slope.z() < -0.1, "windward lift and turn away from high flank");
+        check(lee.speed() < flat.speed() && lee.lift() < 0, "lee shelter");
+        check(forest.speed() < flat.speed(), "canopy friction");
+        check(pass.speed() > flat.speed() && ridge.speed() > flat.speed(), "pass and crest speedup");
+        Wind noon = TerrainWind.adjust(Wind.CALM, 1, 0, 0, 0, 0, 0, 0, 1, 0);
+        Wind night = TerrainWind.adjust(Wind.CALM, -1, 0, 0, 0, 0, 0, 0, 1, 0);
+        check(noon.x() < 0 && night.x() > 0, "coastal reversal");
     }
 
     private static double speed(Wind wind) {
