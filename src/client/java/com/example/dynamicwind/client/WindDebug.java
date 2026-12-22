@@ -44,8 +44,8 @@ final class WindDebug {
                     if (wind == Wind.CALM) continue;
                     double strength = Math.hypot(wind.x(), wind.z());
                     Vec3 center = Vec3.atCenterOf(pos);
-                    Vec3 half = new Vec3(wind.x(), wind.lift() / 0.042, wind.z())
-                        .normalize().scale(0.19 + 0.09 * strength);
+                    Vec3 half = new Vec3(wind.x(), wind.lift() / 0.048, wind.z())
+                        .normalize().scale(Math.min(0.45, 0.19 + 0.09 * strength));
                     Gizmos.arrow(center.subtract(half), center.add(half), color(strength), 1.8f);
                 }
             }
@@ -58,20 +58,21 @@ final class WindDebug {
         if (!SETTINGS.hud || player == null || client.level == null) return;
         Wind wind = WindField.at(player, 0);
         double speed = Math.hypot(wind.x(), wind.z());
-        double bearing = (Math.toDegrees(Math.atan2(wind.x(), -wind.z())) + 360) % 360;
+        double bearing = wind.bearing();
         String toward = DIRECTIONS[(int) Math.round(bearing / 45) % 8];
         Vec3 motion = player.getDeltaMovement();
         double bonus = wind.speedFactor(motion.x, motion.z) - 1;
         String[] lines = {
             speed == 0 ? "WIND   Calm" : String.format(Locale.ROOT, "WIND   %.1f b/s  %s  %03d°",
                 speed * 10, toward, Math.round(bearing) % 360),
+            WindField.weather(client.level) + "   Highway " + Math.round(100 * wind.highway()) + "%",
             String.format(Locale.ROOT, "Lift      +%.2f b/s²", wind.lift() * 400),
             String.format(Locale.ROOT, "Altitude   Y %d", player.getBlockY()),
             player.isFallFlying() ? String.format(Locale.ROOT, "Glide     %+.2f%% / tick", bonus * 100)
                 : "Glide      Inactive"
         };
-        graphics.fill(6, 6, 151, 62, 0xd0111c2b);
-        graphics.fill(6, 6, 8, 62, color(speed));
+        graphics.fill(6, 6, 151, 74, 0xd0111c2b);
+        graphics.fill(6, 6, 8, 74, color(speed));
         for (int i = 0; i < lines.length; i++) {
             graphics.text(client.font, lines[i], 14, 12 + i * 12, i == 0 ? color(speed) : 0xffe6edf7);
         }

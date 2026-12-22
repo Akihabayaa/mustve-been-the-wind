@@ -51,6 +51,11 @@ public final class WindScreen extends Screen {
         });
         toggle("Local test cape", top + 123, () -> SETTINGS.testCape,
             () -> SETTINGS.testCape = !SETTINGS.testCape);
+        addRenderableWidget(Button.builder(Component.literal("Wind controls"), button ->
+            minecraft.gui.setScreen(new WindControls(this))).bounds(left, top + 149, 110, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Forecast"), button ->
+            minecraft.gui.setScreen(new ForecastScreen(this))).bounds(left + 114, top + 149, 110, 20).build())
+            .active = minecraft.level != null;
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
             .bounds(left, top + 174, WIDTH, 20).build());
     }
@@ -68,7 +73,6 @@ public final class WindScreen extends Screen {
         draw.text(font, "Light", middle - WIDTH / 2, top + 106, WindDebug.BLUE);
         draw.centeredText(font, "10 b/s", middle, top + 106, 0xffe6edf7);
         draw.text(font, "20+ b/s", middle + WIDTH / 2 - font.width("20+ b/s"), top + 106, WindDebug.RED);
-        draw.centeredText(font, "Use rear view (F5) without Elytra.", middle, top + 151, 0xffc7d8ec);
     }
 
     @Override

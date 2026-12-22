@@ -31,8 +31,10 @@ abstract class CapeMixin {
         double back = wind.x() * Math.sin(yaw) - wind.z() * Math.cos(yaw);
         double side = wind.x() * Math.cos(yaw) + wind.z() * Math.sin(yaw);
         double flutter = Math.sin((avatar.tickCount + partialTick) * 0.37);
-        state.capeLean += (float) (Math.max(0, back) * 30);
-        state.capeLean2 -= (float) (side * (24 + 4 * flutter));
-        state.capeFlap += (float) (Math.hypot(wind.x(), wind.z()) * (5 + 3 * flutter));
+        // Bound cloth rotation in a storm even when a strong lane crosses a mountain.
+        double scale = 1 / Math.max(1, wind.speed() / 24);
+        state.capeLean += (float) (Math.max(0, back) * scale * 30);
+        state.capeLean2 -= (float) (side * scale * (24 + 4 * flutter));
+        state.capeFlap += (float) (Math.hypot(wind.x(), wind.z()) * scale * (5 + 3 * flutter));
     }
 }

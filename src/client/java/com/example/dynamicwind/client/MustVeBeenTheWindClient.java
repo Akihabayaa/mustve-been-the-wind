@@ -16,9 +16,15 @@ public class MustVeBeenTheWindClient implements ClientModInitializer {
 			"key.mustve-been-the-wind.settings", InputConstants.KEY_K, category));
 		var hud = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.mustve-been-the-wind.hud", InputConstants.KEY_J, category));
+		var forecast = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.mustve-been-the-wind.forecast", InputConstants.KEY_M, category));
 		HudElementRegistry.addLast(MustVeBeenTheWind.id("wind_readout"),
 			(graphics, delta) -> WindDebug.hud(graphics));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			WindControls.checkSession(client);
+			while (forecast.consumeClick()) {
+				if (client.gui.screen() == null && client.level != null) client.gui.setScreen(new ForecastScreen(null));
+			}
 			while (menu.consumeClick()) {
 				if (client.gui.screen() == null) client.gui.setScreen(new WindScreen(null));
 			}
@@ -28,6 +34,7 @@ public class MustVeBeenTheWindClient implements ClientModInitializer {
 				settings.save();
 			}
 			WindDebug.arrows(client);
+			WindEffects.tick(client);
 		});
 	}
 }

@@ -19,6 +19,8 @@ public final class WindSettings {
 
     boolean hud;
     boolean arrows;
+    boolean sound = true;
+    boolean streaks = true;
     public boolean testCape;
     int radius = 3;
 
