@@ -46,7 +46,11 @@ public final class WindMap implements AutoCloseable {
     private int[] terrain;
     private BlockPos origin;
     private long windTime, terrainTime;
-    private boolean heat;
+    private boolean heat, following;
+
+    BlockPos renderedCenter() {
+        return origin;
+    }
 
     public static int color(double speed) {
         double step = Math.clamp(speed / 5, 0, RAMP.length - 1);
@@ -55,7 +59,8 @@ public final class WindMap implements AutoCloseable {
     }
 
     public void draw(GuiGraphicsExtractor draw, Font font, ClientLevel level, BlockPos center,
-                     int left, int top, int w, int h, double blocksPerPixel, int seconds, boolean overlay) {
+                     int left, int top, int w, int h, double blocksPerPixel, int seconds, boolean overlay,
+                     boolean followPlayer) {
         if (w < 1 || h < 1) return;
         var client = Minecraft.getInstance();
         if (texture == null || w != width || h != height) {
@@ -70,13 +75,15 @@ public final class WindMap implements AutoCloseable {
         long time = level.getGameTime();
         // During flight, do not rasterize a whole new terrain image for every block crossed.
         // Keep small movements aligned to the cached image until the next sample.
-        if (origin != null && zoom == blocksPerPixel && forecast == seconds && heat == overlay
+        // Manual movement and the first frame after Center must never be swallowed by this cache.
+        if (followPlayer && following && origin != null && zoom == blocksPerPixel && forecast == seconds && heat == overlay
                 && time >= windTime && time - windTime < 4
                 && Math.abs(center.getY() - origin.getY()) < 4
                 && Math.abs(center.getX() - origin.getX()) < 5 * zoom
                 && Math.abs(center.getZ() - origin.getZ()) < 5 * zoom) {
             center = origin;
         }
+        following = followPlayer;
         boolean moved = origin == null || origin.getX() != center.getX() || origin.getZ() != center.getZ()
             || zoom != blocksPerPixel;
         boolean refresh = moved || time < terrainTime || time - terrainTime >= 60;

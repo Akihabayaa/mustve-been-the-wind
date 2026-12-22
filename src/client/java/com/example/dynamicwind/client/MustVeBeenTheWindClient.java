@@ -35,6 +35,7 @@ public class MustVeBeenTheWindClient implements ClientModInitializer {
 			}
 			WindDebug.arrows(client);
 			WindEffects.tick(client);
+			WindParticles.tick(client);
 		});
 	}
 }

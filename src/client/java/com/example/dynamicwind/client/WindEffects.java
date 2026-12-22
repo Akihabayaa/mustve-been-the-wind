@@ -22,6 +22,7 @@ import java.util.List;
 final class WindEffects {
     private static final RandomSource RANDOM = RandomSource.create();
     private static final List<Ribbon> RIBBONS = new ArrayList<>();
+    private static final List<GroundStreak> GROUND = new ArrayList<>(2);
     private static Tailwind sound;
     private static int retry;
 
@@ -29,6 +30,7 @@ final class WindEffects {
         var level = client.level;
         var player = client.player;
         if (level == null || player == null || level.dimension() != Level.OVERWORLD) {
+            GROUND.clear();
             RIBBONS.clear();
             if (sound != null) client.getSoundManager().stop(sound);
             sound = null;
@@ -53,13 +55,20 @@ final class WindEffects {
         }
         if (sound != null) sound.target = target;
 
-        // Use local clearance so a mountain summit is as quiet as a beach.
+        // Keep ground cues separate from the denser high-altitude ribbons.
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ());
         double clearance = player.getY() - surface;
-        if (!WindSettings.INSTANCE.streaks || player.onGround() || clearance < 6) {
+        if (!WindSettings.INSTANCE.streaks) {
+            GROUND.clear();
             RIBBONS.clear();
             return;
         }
+        if (player.onGround() || clearance < 8) {
+            RIBBONS.clear();
+            groundStreaks(client, level);
+            return;
+        }
+        GROUND.clear();
         Vec3 eye = player.getEyePosition();
         long now = level.getGameTime();
         double visibility = Math.clamp((clearance - 6) / 22, 0, 1);
@@ -78,6 +87,47 @@ final class WindEffects {
             if (wind.highway() < 0.15 && rise < 0.1) continue;
             boolean spiral = rise >= 0.1 && (wind.highway() < 0.15 || RANDOM.nextBoolean());
             RIBBONS.add(new Ribbon(center, wind, spiral, now, offset(Math.PI)));
+        }
+    }
+
+    private static void groundStreaks(Minecraft client, ClientLevel level) {
+        long now = level.getGameTime();
+        GROUND.removeIf(streak -> !streak.draw(level, now));
+        if (client.isPaused() || now % 24 != 0 || GROUND.size() >= 2) return;
+        var player = client.player;
+        double yaw = Math.toRadians(player.getYRot()) + offset(0.65);
+        double distance = 5 + RANDOM.nextDouble() * 6;
+        double x = player.getX() - Math.sin(yaw) * distance;
+        double z = player.getZ() + Math.cos(yaw) * distance;
+        int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+        if (Math.abs(floor - player.getY()) > 4) return;
+        Vec3 center = new Vec3(x, floor + 0.5 + RANDOM.nextDouble() * 1.2, z);
+        BlockPos pos = BlockPos.containing(center);
+        if (!open(level, pos)) return;
+        Wind wind = WindField.at(level, pos);
+        if (wind.speed() < 1) return;
+        Vec3 travel = new Vec3(wind.x(), 0, wind.z()).normalize()
+            .scale(Math.clamp(3 + 0.28 * wind.speed(), 3, 8));
+        GROUND.add(new GroundStreak(center, travel, now));
+    }
+
+    private record GroundStreak(Vec3 center, Vec3 travel, long start) {
+        boolean draw(ClientLevel level, long now) {
+            double age = (now - start) / 36.0;
+            if (age < 0 || age >= 1) return false;
+            Vec3 previous = null;
+            for (int i = 0; i <= 6; i++) {
+                double f = i / 6.0;
+                double t = age - 0.5 + (f - 0.5) * 0.33;
+                Vec3 point = center.add(travel.scale(t)).add(0, 0.065 * Math.sin(t * 15), 0);
+                if (!open(level, BlockPos.containing(point))) return false;
+                if (previous != null) {
+                    int alpha = (int) (145 * Math.sin(age * Math.PI) * Math.pow(f, 0.65));
+                    Gizmos.line(previous, point, (alpha << 24) | 0xe6f8ff, 1.45f);
+                }
+                previous = point;
+            }
+            return true;
         }
     }
 

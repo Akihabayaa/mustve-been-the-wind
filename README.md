@@ -5,11 +5,14 @@ A Fabric mod for **Minecraft Java Edition 26.3**. The Overworld has a changing w
 ## Playing
 
 - Glide with an Elytra under open sky. A tailwind increases horizontal speed and a headwind slows you down. The effect follows your actual movement, so a crosswind has little effect.
-- Look for **white streaks** following fast air through winding highways. A low wind rush fades in when you glide with the flow. **Cyan spirals** mark rising air. Try circling inside one to extend a glide. Streaks are hidden on foot and within six blocks of the local surface, fading in up to 28 blocks of clearance. The debug arrow overlay is independent.
+- Near the ground, at most two short horizontal streaks show which way the wind blows. **White ribbons** mark airborne highways and **cyan spirals** mark rising air. The aerial effects fade in between 8 and 28 blocks of clearance. A low wind rush fades in when you glide with the flow. Debug arrows are independent.
 - Rain adds up to 50% to the base wind, and a full thunderstorm adds up to 125%. Storms also shift the direction. Wind changes gradually with the weather and the route overhead.
 - Oceans and mountains have stronger winds. Forests, jungles and taigas are calmer. Wind generally strengthens with altitude.
 - Watch a visible cape in third person to see the wind. Vanilla hides the cape when wearing an Elytra.
 - Crops bend at the tips and vines sway from their upper edges. These animations leave collision and plant growth unchanged.
+- Placed banners tilt and flutter with exposed wind. Wall banners have limited travel toward the wall.
+- Falling tree leaves drift gently downwind. In dry weather, gusts can sweep fallen leaves into a small spinning column near leaf litter or under a leafy canopy. No blocks are consumed.
+- Wildflowers and pink petals shed small airborne petals from 8 blocks/s upward. Stronger wind shortens the interval to at most two petals per second. Minecraft's Decreased particle setting reduces the effect, and Minimal skips the extra petals and leaf swirls.
 
 Flight and capes use biome exposure and sky visibility. Plant movement approximates the regional wind using time, position and height. It can appear under cover. It uses Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may disable it.
 
@@ -57,7 +60,7 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.3.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.4.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 At game tick zero, one updraft is centered at X 56, Z 65. Test at Y 155 and compare the glide with X 0, Z 0 at the same height. World age advances independently of the daylight clock.
 

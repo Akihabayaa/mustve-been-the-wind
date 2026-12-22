@@ -1,5 +1,6 @@
 package com.example.dynamicwind.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.example.dynamicwind.Wind;
 import com.example.dynamicwind.WindField;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,8 +21,9 @@ public final class ForecastScreen extends Screen {
     private final WindMap map = new WindMap();
     private int seconds, layer = -1, mapWidth, mapHeight;
     private double scale = 1;
-    private boolean dragging;
-    private double offsetX, offsetZ;
+    // Null means follow the player. A manual pan fixes the horizontal world position.
+    private BlockPos pinned, dragOrigin;
+    private double startX, startY;
 
     public ForecastScreen(Screen parent) {
         super(Component.literal("Wind forecast"));
@@ -35,6 +37,7 @@ public final class ForecastScreen extends Screen {
 
     @Override
     protected void init() {
+        dragOrigin = null;
         mapWidth = width - 137;
         mapHeight = height - TOP - 49;
         if (layer == -1 && minecraft.level != null && minecraft.player != null) {
@@ -55,7 +58,10 @@ public final class ForecastScreen extends Screen {
         });
         button("−", x + 56, 20, () -> zoom(1)).active = scale < 4;
         button("+", x + 78, 20, () -> zoom(-1)).active = scale > 0.5;
-        button("Center", x + 100, 46, () -> { offsetX = 0; offsetZ = 0; });
+        button("Center", x + 100, 46, () -> {
+            pinned = null;
+            dragOrigin = null;
+        });
         addRenderableWidget(Button.builder(Component.literal(overlay ? "Show terrain" : "Show wind"), b -> {
             overlay = !overlay;
             b.setMessage(Component.literal(overlay ? "Show terrain" : "Show wind"));
@@ -81,21 +87,37 @@ public final class ForecastScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        dragging = event.button() == 0 && inside(event.x(), event.y());
-        return dragging || super.mouseClicked(event, twice);
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && inside(event.x(), event.y())
+                && map.renderedCenter() != null) {
+            dragOrigin = map.renderedCenter();
+            startX = event.x();
+            startY = event.y();
+            return true;
+        }
+        return super.mouseClicked(event, twice);
     }
 
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!dragging) return super.mouseDragged(event, dx, dy);
-        offsetX = Math.clamp(offsetX - dx * scale, -2048, 2048);
-        offsetZ = Math.clamp(offsetZ - dy * scale, -2048, 2048);
+    private boolean pan(MouseButtonEvent event) {
+        if (dragOrigin == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        int dx = (int) Math.round((startX - event.x()) * scale);
+        int dz = (int) Math.round((startY - event.y()) * scale);
+        if (dx != 0 || dz != 0 || pinned != null) {
+            pinned = dragOrigin.offset(dx, 0, dz);
+        }
         return true;
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return pan(event) || super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        dragging = false;
+        if (pan(event)) {
+            dragOrigin = null;
+            return true;
+        }
         return super.mouseReleased(event);
     }
 
@@ -111,8 +133,8 @@ public final class ForecastScreen extends Screen {
             return;
         }
         int y = layer == 0 ? player.getBlockY() : layer == 1 ? 128 : 192;
-        var center = new BlockPos(player.getBlockX() + (int) Math.round(offsetX), y,
-            player.getBlockZ() + (int) Math.round(offsetZ));
+        BlockPos target = pinned == null ? player.blockPosition() : pinned;
+        var center = new BlockPos(target.getX(), y, target.getZ());
         int right = LEFT + mapWidth;
         // The widgets have already been submitted. Leave the layer toggle unobscured.
         int toggle = TOP + mapHeight - 21;
@@ -123,8 +145,11 @@ public final class ForecastScreen extends Screen {
         draw.text(font, "N ↑", right - 22, 10, WHITE);
         draw.centeredText(font, Math.round(mapWidth * scale) + " blocks", LEFT + mapWidth / 2 + 10, 10, MUTED);
         draw.enableScissor(LEFT, TOP, right, TOP + mapHeight);
-        map.draw(draw, font, level, center, LEFT, TOP, mapWidth, mapHeight, scale, seconds, overlay);
+        map.draw(draw, font, level, center, LEFT, TOP, mapWidth, mapHeight, scale, seconds, overlay, pinned == null);
         draw.disableScissor();
+        // Hover coordinates and new drags must match the terrain currently on screen.
+        center = map.renderedCenter();
+        if (center == null) return;
         boolean hover = inside(mouseX, mouseY);
         BlockPos pos = hover ? center.offset((int) Math.round((mouseX - LEFT - mapWidth / 2) * scale), 0,
             (int) Math.round((mouseY - TOP - mapHeight / 2) * scale)) : center;
