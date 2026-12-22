@@ -3,7 +3,10 @@
 	"package": "com.example.dynamicwind.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"FlightMixin"
+		"FlightMixin",
+		"ArrowWindMixin",
+		"ThrownWindMixin",
+		"FireWindMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

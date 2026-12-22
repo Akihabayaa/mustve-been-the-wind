@@ -5,6 +5,7 @@
 	"client": [
 		"BannerWindMixin",
 		"BannerFlagMixin",
+		"CampfireSmokeMixin",
 		"FallingParticleMixin",
 		"CapeMixin",
 		"VegetationMixin",

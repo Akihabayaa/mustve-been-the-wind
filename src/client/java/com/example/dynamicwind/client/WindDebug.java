@@ -54,6 +54,7 @@ final class WindDebug {
 
     static void hud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
+        Speedometer.draw(graphics, client);
         var player = client.player;
         if (!SETTINGS.hud || player == null || client.level == null) return;
         Wind wind = WindField.at(player, 0);

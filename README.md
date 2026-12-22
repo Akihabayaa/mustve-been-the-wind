@@ -1,6 +1,16 @@
+<img src="icon.png" alt="" width="96" align="right">
+
 # Must've Been the Wind
 
-A Fabric mod for **Minecraft Java Edition 26.3**. The Overworld has a changing wind field with regional differences in direction and short gusts.
+A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elytra, find rising air along mountain slopes and plan a route on a live wind map. Wind also moves leaves, smoke, crops, banners and capes across the Overworld.
+
+| Key | Action |
+| --- | --- |
+| **K** | Open settings, speedometer controls and wind tests |
+| **J** | Toggle local wind measurements |
+| **M** | Open the terrain and wind forecast |
+
+**Projectile drift and wind-driven fire start off.** Enabling fire can put wooden builds within reach of embers across a gap.
 
 ## Playing
 
@@ -11,10 +21,26 @@ A Fabric mod for **Minecraft Java Edition 26.3**. The Overworld has a changing w
 - Watch a visible cape in third person to see the wind. Vanilla hides the cape when wearing an Elytra.
 - Crops bend at the tips and vines sway from their upper edges. These animations leave collision and plant growth unchanged.
 - Placed banners tilt and flutter with exposed wind. Wall banners have limited travel toward the wall.
-- Falling tree leaves drift gently downwind. In dry weather, gusts can sweep fallen leaves into a small spinning column near leaf litter or under a leafy canopy. No blocks are consumed.
-- Wildflowers and pink petals shed small airborne petals from 8 blocks/s upward. Stronger wind shortens the interval to at most two petals per second. Minecraft's Decreased particle setting reduces the effect, and Minimal skips the extra petals and leaf swirls.
 
 Flight and capes use biome exposure and sky visibility. Plant movement approximates the regional wind using time, position and height. It can appear under cover. It uses Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may disable it.
+
+## Personal effects
+
+![K settings for flight, particles, weather and optional gameplay](docs/settings.png)
+
+Open **K** to adjust the following settings. Each player controls their own visuals and audio.
+
+| Page | Controls |
+| --- | --- |
+| **Speedometer** | Enabled by default. Shows your smoothed 3D travel speed in blocks per second while gliding or flying in Creative. Diving counts toward your speed. |
+| **Leaves and swirls** | Adjust vanilla falling leaf drift from 0 to 100%. Set flower, leaf swirl and sand swirl rates separately from 0 to 200%. |
+| **Biomes and smoke** | Set desert sand, drifting snow, forest leaves, cherry grove petals and badlands dust independently from 0 to 200%. Toggle campfire smoke drift separately. |
+| **Environmental audio** | Toggle ambient wind and adjust overall volume, mountain whistles, forest rustle, storm howls and indoor volume. Shelter softens the sound. |
+| **Wind controls** | Toggle air streaks and the Elytra tailwind sound separately. Both start on. |
+
+At full drift, falling vanilla leaves accelerate toward the local wind speed. Leaves can still flutter, fall and hit obstacles. Wildflowers shed white and yellow petals in strong wind. Pink petals shed pink ones. Dry gusts can gather leaf litter or leaves beneath trees into moving swirls. Look for sand swirls on exposed beach sand or sand near water. Wind carries these columns along and lift helps them last longer. The effects leave blocks intact.
+
+Set individual particle rates to zero to disable them. Minecraft's **Decreased** and **Minimal** particle settings also reduce or suppress extra particles.
 
 ## How the wind works
 
@@ -24,6 +50,8 @@ The daylight clock drives heating and nighttime cooling. Biome temperature, heig
 
 The model uses Z = 0 as the equator. Negative Z is north. Tropical easterlies, mid-latitude westerlies and polar easterlies bias the regional wind. A latitude-dependent rotation turns airflow right in the north and left in the south. Moving low-pressure zones encourage lift and convergence. High pressure favors sinking air. Vanilla weather influences these simulated conditions. The mod leaves Minecraft's rain and cloud schedules alone.
 
+Wind highways and thermals use moving, smoothly varying noise at several scales. The older layout placed lanes about 96 blocks apart and thermals in 112-block cells, which made the forecast visibly repetitive. The map still samples arrows at regular intervals for readability. A forced steady wind deliberately produces matching readings across the map.
+
 Temperature in °C and sea-level pressure in hPa are gameplay estimates. The heightmap model cannot resolve tunnels, overhangs or individual gaps below the canopy.
 
 ## Wind tools
@@ -31,6 +59,8 @@ Temperature in °C and sea-level pressure in hPa are gameplay estimates. The hei
 Press **K** in a world or open **Mods → Must've Been the Wind → Configure** with optional [Mod Menu 21.0.0](https://www.curseforge.com/minecraft/mc-mods/modmenu/files/8958984). Press **J** to toggle the readout and **M** for the forecast. All three keys can be rebound in Controls.
 
 ### Forecast
+
+![Wind speed, direction and highway contours in the forecast](docs/forecast.png)
 
 The north-up map draws surface blocks, shorelines and shaded relief from loaded chunks. Drag to pan, scroll or use **+ / −** to zoom, and press **Center** to follow your player again. **Show terrain** removes the speed shading while keeping flow lines and readings visible. Hatched regions have no loaded terrain.
 
@@ -52,7 +82,23 @@ Select **Natural** to restore normal wind. Leaving the world or opening it to LA
 - **Air block arrows** draw a vector at each exposed air block within the selected spherical radius (1–8 blocks, default 3). Blue is light wind, green and yellow are intermediate, and red is strongest. Longer arrows indicate stronger horizontal wind. Upward tilt shows lifting air. Calm, sheltered blocks have no wind vector. Large radii cost more to render.
 - **Local test cape** previews a teal cape on your own player, even without an account cape. Take off your Elytra and use F5 for a rear view. The preview leaves your account and other players' views unchanged.
 
-Debug tools start off. Presentation settings persist in `config/mustve-been-the-wind.json`. Manual wind overrides are temporary.
+Debug tools start off. Manual wind overrides are temporary. Client preferences persist in `config/mustve-been-the-wind.json` and `config/mustve-been-the-wind-biomes.json`.
+
+## Optional gameplay
+
+In a private single-player world, **K → Projectile drift** and **K → Wind-driven fire** apply to the integrated server. These preferences carry across saves in the same Minecraft installation. Opening a world to LAN disables both effects.
+
+- **Projectile drift** adds a small wind acceleration to exposed arrows, tridents and thrown projectiles such as snowballs and eggs. Gravity still applies.
+- **Wind-driven fire** redirects some vanilla spread attempts downwind through clear air. Starting at 4 blocks/s embers can reach two blocks downwind. At 20 blocks/s or more they can reach three. Vanilla fire rules, rain checks and flammability still apply.
+
+On a dedicated server, the administrator can edit `config/mustve-been-the-wind-gameplay.json` and restart the server. Remote players cannot change the server's settings. The defaults are
+
+```json
+{
+  "projectiles": false,
+  "fire": false
+}
+```
 
 ## Installation
 
@@ -60,8 +106,6 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.4.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
-
-At game tick zero, one updraft is centered at X 56, Z 65. Test at Y 155 and compare the glide with X 0, Z 0 at the same height. World age advances independently of the daylight clock.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.5.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 Licensed under CC0-1.0.

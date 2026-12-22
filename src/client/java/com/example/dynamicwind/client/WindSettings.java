@@ -18,6 +18,10 @@ public final class WindSettings {
     public static final WindSettings INSTANCE = load();
 
     boolean hud;
+    boolean speedometer = true;
+    boolean windSounds = true;
+    int ambientVolume = 65, mountainVolume = 80, forestVolume = 70, stormVolume = 85, indoorVolume = 18;
+    int leafInfluence = 100, flowerPetals = 100, litterSwirls = 100, sandSwirls = 100;
     boolean arrows;
     boolean sound = true;
     boolean streaks = true;
@@ -30,6 +34,10 @@ public final class WindSettings {
                 WindSettings settings = JSON.fromJson(reader, WindSettings.class);
                 if (settings != null) {
                     settings.radius = Math.clamp(settings.radius, 1, MAX_RADIUS);
+                    settings.leafInfluence = Math.clamp(settings.leafInfluence, 0, 100);
+                    settings.flowerPetals = Math.clamp(settings.flowerPetals, 0, 200);
+                    settings.litterSwirls = Math.clamp(settings.litterSwirls, 0, 200);
+                    settings.sandSwirls = Math.clamp(settings.sandSwirls, 0, 200);
                     return settings;
                 }
             } catch (IOException | JsonParseException e) {

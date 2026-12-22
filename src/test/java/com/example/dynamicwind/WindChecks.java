@@ -24,15 +24,23 @@ public final class WindChecks {
         check(high.lift() > 0.025 && low.lift() == 0, "column core");
         check(Wind.sample(0, 155, 0, 0, 1, 63).lift() == 0, "outside column");
         check(!high.equals(Wind.sample(56, 155, 65, 900, 1, 63)), "changing wind");
-        int lanes = 0, columns = 0;
+        int lanes = 0, columns = 0, changedLanes = 0, changedThermals = 0;
         for (int x = -512; x < 512; x += 8) {
             for (int z = -512; z < 512; z += 8) {
                 Wind sample = Wind.sample(x, 155, z, 1250, 1, 63);
                 if (sample.highway() > 0.4) lanes++;
                 if (sample.lift() > 0.005) columns++;
+                // The old layout repeated every 96 blocks for lanes and 112 for thermals.
+                Wind nextLane = Wind.sample(x + 96, 155, z + 96, 1250, 1, 63);
+                Wind nextThermal = Wind.sample(x + 112, 155, z + 112, 1250, 1, 63);
+                if (Math.abs(sample.highway() - nextLane.highway()) > 0.35) changedLanes++;
+                if (Math.abs(sample.lift() - nextThermal.lift()) > 0.015) changedThermals++;
+                Wind repeat = Wind.sample(x, 155, z, 1250, 1, 63);
+                check(sample.equals(repeat), "sampling order must not affect the forecast");
             }
         }
         check(lanes > 4096 && columns > 4096, "stream coverage at cruising altitude");
+        check(changedLanes > 4096 && changedThermals > 4096, "avoid fixed repeating wind cells");
         System.out.printf("At Y 155, highways %.1f%% and updrafts %.1f%%%n",
             lanes * 100.0 / 16384, columns * 100.0 / 16384);
         for (int i = -5000; i <= 5000; i++) {

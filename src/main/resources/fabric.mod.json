@@ -3,7 +3,7 @@
 	"id": "mustve-been-the-wind",
 	"version": "${version}",
 	"name": "Must've Been the Wind",
-	"description": "Changing winds, Elytra updrafts, fluttering capes and swaying crops and vines.",
+	"description": "Terrain and weather shape Elytra flight, biome particles, banners and ambient sound. Press K for settings, M for the wind map and J for diagnostics.",
 	"authors": [
 		"Akihabayaa"
 	],

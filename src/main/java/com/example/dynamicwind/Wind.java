@@ -38,30 +38,53 @@ public record Wind(double x, double z, double lift, double highway) {
         double altitudeScale = Math.clamp(0.65 + altitude / 190, 0.25, 1.45);
         double air = smooth((altitude - 4) / 23) * smooth((310 - altitude) / 70);
         double east = Math.cos(angle), south = Math.sin(angle);
-        // Two sets of meandering lanes. Prefer the one running along the regional wind.
-        double acrossZ = lane(z + 14 * Math.sin(x / 65 + t / 45));
-        double acrossX = lane(x + 14 * Math.cos(z / 65 - t / 45));
-        double highway = air * (east * east * acrossZ + south * south * acrossX);
+        // Fast air follows the zero contours of a drifting field. Different scales,
+        // rotations and drift speeds let the lanes meander, join and separate.
+        double contour = air > 0 ? streamField(x, z, t) : 1;
+        double highway = air * smooth(1 - Math.abs(contour) / 0.42);
         double strength = exposure * gust * altitudeScale * (1 + storm) * (1 + 1.15 * highway);
         double lift = thermal(x, z, t) * air * Math.min(1, strength * 1.35) * 0.048;
-        // Bend the flow toward the active lane without changing its speed.
-        east *= 1 + air * acrossZ;
-        south *= 1 + air * acrossX;
+        if (highway > 0) {
+            // Reduce the velocity component across the contour. The denominator
+            // damps turns where the gradient fades, including at lane junctions.
+            double dx = streamField(x + 1, z, t) - contour;
+            double dz = streamField(x, z + 1, t) - contour;
+            double across = 0.52 * highway * (east * dx + south * dz) / (dx * dx + dz * dz + 0.000064);
+            east -= across * dx;
+            south -= across * dz;
+        }
         double scale = strength / Math.hypot(east, south);
         return new Wind(east * scale, south * scale, lift, highway);
     }
 
-    private static double lane(double across) {
-        return smooth(1 - Math.abs(Math.IEEEremainder(across, 96)) / 32);
+    private static double streamField(double x, double z, double time) {
+        return noise((0.87 * x + 0.49 * z - 0.42 * time) / 115, (0.87 * z - 0.49 * x + 0.25 * time) / 115)
+            + 0.4 * noise((0.6 * x - 0.8 * z + 0.19 * time) / 53, (0.8 * x + 0.6 * z - 0.31 * time) / 53);
     }
 
-    // Keep the entire drifting column within its cell to avoid discontinuities.
+    // Independent broad warm patches with finer eddies around their edges.
     private static double thermal(double x, double z, double time) {
-        double i = Math.floor(x / 112);
-        double j = Math.floor(z / 112);
-        double dx = x - (i + 0.5) * 112 - 9 * Math.sin(i * 42 + j * 13 + time / 49);
-        double dz = z - (j + 0.5) * 112 - 9 * Math.cos(i * 17 - j * 37 + time / 61);
-        return smooth(1 - (dx * dx + dz * dz) / (46 * 46));
+        double warmth = noise((0.78 * x - 0.63 * z - 0.7 * time) / 74 + 2.2,
+            (0.63 * x + 0.78 * z - 0.4 * time) / 74 - 1.6)
+            + 0.39 * noise((0.38 * x + 0.92 * z + 0.3 * time) / 36,
+                (0.92 * x - 0.38 * z - 0.27 * time) / 36);
+        return smooth((warmth - 0.02) / 0.45);
+    }
+
+    private static double noise(double x, double z) {
+        int i = (int) Math.floor(x), j = (int) Math.floor(z);
+        double a = smooth(x - i), b = smooth(z - j);
+        double north = (1 - a) * corner(i, j) + a * corner(i + 1, j);
+        double south = (1 - a) * corner(i, j + 1) + a * corner(i + 1, j + 1);
+        return (1 - b) * north + b * south;
+    }
+
+    // Deterministic values in [-1, 1) without a repeating texture or mutable random state.
+    private static double corner(int i, int j) {
+        int h = i * 0x1f1f1f1f ^ j * 0x7f4a7c15 ^ 0x989bc053;
+        h = (h ^ (h >>> 16)) * 0x7feb352d;
+        h = (h ^ (h >>> 15)) * 0x846ca68b;
+        return (h ^ (h >>> 16)) / 2147483648.0;
     }
 
     private static double smooth(double value) {
