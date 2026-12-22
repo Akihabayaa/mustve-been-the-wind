@@ -3,6 +3,7 @@
 	"package": "com.example.dynamicwind.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"WeatherWindMixin",
 		"BannerWindMixin",
 		"BannerFlagMixin",
 		"CampfireSmokeMixin",

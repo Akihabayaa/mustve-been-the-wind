@@ -15,6 +15,7 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 ## Playing
 
 - Glide with an Elytra under open sky. A tailwind increases horizontal speed and a headwind slows you down. The effect follows your actual movement, so a crosswind has little effect.
+- Updrafts support an established glide. Positive lift starts above 5 blocks/s of horizontal travel and ramps up smoothly to 20 blocks/s. At full speed your wings receive up to 45% of the air's upward acceleration. The forecast and wind readout show the strength of the air current.
 - Near the ground, at most two short horizontal streaks show which way the wind blows. **White ribbons** mark airborne highways and **cyan spirals** mark rising air. The aerial effects fade in between 8 and 28 blocks of clearance. A low wind rush fades in when you glide with the flow. Debug arrows are independent.
 - Rain adds up to 50% to the base wind, and a full thunderstorm adds up to 125%. Storms also shift the direction. Wind changes gradually with the weather and the route overhead.
 - Oceans and mountains have stronger winds. Forests, jungles and taigas are calmer. Wind generally strengthens with altitude.
@@ -23,6 +24,20 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 - Placed banners tilt and flutter with exposed wind. Wall banners have limited travel toward the wall.
 
 Flight and capes use biome exposure and sky visibility. Plant movement approximates the regional wind using time, position and height. It can appear under cover. It uses Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may disable it.
+
+## Rain, snow and sandstorms
+
+Open **K → Biomes and smoke** to switch each weather effect on or off. These settings are personal and start enabled.
+
+| Setting | During rain | During thunder |
+| --- | --- | --- |
+| **Angled rain** | Rain streaks lean downwind and end on the terrain. | Stronger winds tilt the rain and a second layer of drops builds up. |
+| **Soft snowfall** | Cold areas get sparse, slowly rotating flakes that drift gently even in strong winds. | More flakes fall, a little faster. |
+| **Sandstorms** | In dry Overworld biomes, dust and tumbling shrubs blow across the ground. | Denser dust rises higher. |
+
+Dry biomes use Minecraft's precipitation flag, including modded biomes that disable precipitation. Dust picks up the surface block's map color. Water and blocks without a map color produce no dust. Shrubs are visual effects and leave the world intact.
+
+Turning off angled rain or soft snowfall restores the corresponding vanilla precipitation. Minecraft's **Minimal** particle setting keeps vanilla snow and skips sandstorms. The **Drifting snow** slider controls ambient snow in clear weather.
 
 ## Personal effects
 
@@ -106,6 +121,6 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.5.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.6.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 Licensed under CC0-1.0.

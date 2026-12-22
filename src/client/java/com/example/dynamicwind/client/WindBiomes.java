@@ -63,6 +63,9 @@ public final class WindBiomes {
     static final class Settings {
         EnumMap<Effect, Integer> density = new EnumMap<>(Effect.class);
         boolean smoke = true;
+        boolean rain = true;
+        boolean snowfall = true;
+        boolean sandstorms = true;
 
         int density(Effect type) {
             Integer value = density.get(type);
@@ -120,6 +123,8 @@ public final class WindBiomes {
         else return;
 
         int density = SETTINGS.density(type);
+        if (level.getRainLevel(1) > 0 && (type == Effect.SNOW ||
+                (SETTINGS.sandstorms && (type == Effect.SAND || type == Effect.DUST)))) return;
         if (density == 0) return;
         boolean low = type == Effect.SAND || type == Effect.DUST;
         if (low && !chunk.getBlockState(ground.below()).getFluidState().isEmpty()) return;

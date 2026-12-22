@@ -92,6 +92,14 @@ public record Wind(double x, double z, double lift, double highway) {
         return a * a * (3 - 2 * a);
     }
 
+    // Let updrafts support an established glide. A stationary wing cannot generate lift.
+    public double glideLift(double vx, double vy, double vz) {
+        double vertical = Math.clamp(1 - vy / 0.2, 0, 1);
+        if (lift <= 0) return lift * vertical;
+        double efficiency = smooth((Math.hypot(vx, vz) - 0.25) / 0.75);
+        return lift * 0.45 * efficiency * vertical;
+    }
+
     public double speedFactor(double vx, double vz) {
         double along = (vx * x + vz * z) / Math.max(0.1, Math.hypot(vx, vz));
         // Stay below vanilla horizontal drag even with a sustained tailwind.

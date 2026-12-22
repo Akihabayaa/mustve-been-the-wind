@@ -3,6 +3,11 @@ package com.example.dynamicwind;
 public final class WindChecks {
     public static void main(String[] args) {
         Wind east = Wind.forced(10, 90, false, false);
+        Wind thermal = Wind.forced(40, 90, false, true);
+        check(thermal.glideLift(0, -0.02, 0) == 0 && thermal.glideLift(0.15, 0, 0.2) == 0, "no hovering");
+        double full = thermal.glideLift(1, 0, 0);
+        check(full > 0 && full < thermal.lift() / 2 && thermal.glideLift(0.5, 0, 0) < full, "glide speed ramp");
+        check(thermal.glideLift(0, 0, 1) == full && thermal.glideLift(1, 0.2, 0) == 0, "bounded climb");
         checkTerrain(east);
         checkAtmosphere();
         check(east.speed() == 10 && east.bearing() == 90, "manual speed and direction");
