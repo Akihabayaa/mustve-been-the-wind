@@ -63,9 +63,7 @@ public final class WindBiomes {
     static final class Settings {
         EnumMap<Effect, Integer> density = new EnumMap<>(Effect.class);
         boolean smoke = true;
-        boolean rain = true;
-        boolean snowfall = true;
-        boolean sandstorms = true;
+        WeatherOptions weather = new WeatherOptions();
 
         int density(Effect type) {
             Integer value = density.get(type);
@@ -80,9 +78,19 @@ public final class WindBiomes {
     private static Settings load() {
         if (Files.isRegularFile(FILE)) {
             try (var reader = Files.newBufferedReader(FILE)) {
-                Settings config = JSON.fromJson(reader, Settings.class);
-                if (config != null && config.density != null) return config;
-            } catch (IOException | JsonParseException e) {
+                var data = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                Settings config = JSON.fromJson(data, Settings.class);
+                if (config != null && config.density != null && config.weather != null) {
+                    if (!data.has("weather")) {
+                        config.weather.migrate(WeatherOptions.Effect.RAIN, !data.has("rain") || data.get("rain").getAsBoolean());
+                        config.weather.migrate(WeatherOptions.Effect.SNOW, !data.has("snowfall") || data.get("snowfall").getAsBoolean());
+                        boolean sand = !data.has("sandstorms") || data.get("sandstorms").getAsBoolean();
+                        config.weather.migrate(WeatherOptions.Effect.SAND, sand);
+                        config.weather.migrate(WeatherOptions.Effect.SHRUB, sand);
+                    }
+                    return config;
+                }
+            } catch (IOException | JsonParseException | IllegalStateException e) {
                 MustVeBeenTheWind.LOGGER.warn("Could not read biome effects settings", e);
             }
         }
@@ -123,8 +131,7 @@ public final class WindBiomes {
         else return;
 
         int density = SETTINGS.density(type);
-        if (level.getRainLevel(1) > 0 && (type == Effect.SNOW ||
-                (SETTINGS.sandstorms && (type == Effect.SAND || type == Effect.DUST)))) return;
+        if (level.getRainLevel(1) > 0 && (type == Effect.SNOW || type == Effect.SAND || type == Effect.DUST)) return;
         if (density == 0) return;
         boolean low = type == Effect.SAND || type == Effect.DUST;
         if (low && !chunk.getBlockState(ground.below()).getFluidState().isEmpty()) return;

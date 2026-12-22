@@ -27,17 +27,26 @@ Flight and capes use biome exposure and sky visibility. Plant movement approxima
 
 ## Rain, snow and sandstorms
 
-Open **K → Biomes and smoke** to switch each weather effect on or off. These settings are personal and start enabled.
+![Sand grains blowing across the desert during thunder](docs/sandstorm.png)
+
+Open **K → Biomes and smoke → Weather particles**. Choose **Rain** or **Thunder** and tune rain, snow, blowing sand and rolling shrubs independently. Density ranges from 0% to 250% and size from 25% to 200%. For rain, size controls streak width. The settings change visual effects without changing which type of weather the biome receives.
+
+Use **All biomes** for defaults, **Here** for your current biome or **Biome >** to pick any biome registered in the current world. Each changed row overrides its default for that biome and weather only. **Reset this page** clears that selection's overrides. The settings are local to your client.
+
+For a heavy desert sandstorm, choose **desert → Thunder**, raise sand density to **200%**, keep grain size at **100%**, and turn shrubs off if you prefer a clear ground view.
+
+![Example desert thunderstorm overrides for grains and shrubs](docs/weather-controls.png)
 
 | Setting | During rain | During thunder |
 | --- | --- | --- |
 | **Angled rain** | Rain streaks lean downwind and end on the terrain. | Stronger winds tilt the rain and a second layer of drops builds up. |
 | **Soft snowfall** | Cold areas get sparse, slowly rotating flakes that drift gently even in strong winds. | More flakes fall, a little faster. |
-| **Sandstorms** | In dry Overworld biomes, dust and tumbling shrubs blow across the ground. | Denser dust rises higher. |
+| **Sand** | Many small windblown grains skim dry ground. | Denser streams of grains rise higher. |
+| **Shrubs** | Small shrubs roll along the terrain. | More shrubs tumble downwind. |
 
 Dry biomes use Minecraft's precipitation flag, including modded biomes that disable precipitation. Dust picks up the surface block's map color. Water and blocks without a map color produce no dust. Shrubs are visual effects and leave the world intact.
 
-Turning off angled rain or soft snowfall restores the corresponding vanilla precipitation. Minecraft's **Minimal** particle setting keeps vanilla snow and skips sandstorms. The **Drifting snow** slider controls ambient snow in clear weather.
+Turning off angled rain or soft snowfall restores the corresponding vanilla precipitation. To hide falling rain or snow instead, keep the effect enabled and set its density to zero. Vanilla ground splashes and weather sounds remain. Minecraft's **Minimal** particle setting keeps vanilla snow and skips sandstorms. The **Drifting snow** slider controls ambient snow in clear weather.
 
 ## Personal effects
 
@@ -121,6 +130,6 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.6.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.7.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 Licensed under CC0-1.0.
