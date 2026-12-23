@@ -18,6 +18,30 @@ public final class WindSettings {
     public static final WindSettings INSTANCE = load();
 
     boolean hud;
+    boolean mapFlow = true, mapReadings = true, mapContours = true, mapColors = true;
+    boolean groundStreaks = true, highways = true, spirals = true;
+    int dustDevils = 100, cape = 100, banner = 100, lantern = 100, sign = 100, web = 100;
+    int crops = 100, grass = 100, vines = 100, waves = 100;
+    int flightVolume = 100;
+    private transient volatile com.example.dynamicwind.Wind air = com.example.dynamicwind.Wind.CALM;
+
+    void sampleTerrain(net.minecraft.client.Minecraft client) {
+        var entity = client.getCameraEntity();
+        air = entity == null || client.level == null ? com.example.dynamicwind.Wind.CALM
+            : com.example.dynamicwind.WindField.forecast(client.level, entity.blockPosition(), 0);
+    }
+
+    public void writeTerrain(com.mojang.blaze3d.buffers.Std140Builder data) {
+        var wind = air;
+        data.putVec2((float) wind.x(), (float) wind.z())
+            .putVec4(strength(crops), strength(vines), strength(grass), strength(waves))
+            .putVec4(strength(lantern), strength(web), 0, 0);
+    }
+
+    private static float strength(int percent) { return Math.clamp(percent, 0, 200) / 100f; }
+    public static double signSwing() { return strength(INSTANCE.sign); }
+    public static double bannerSwing() { return strength(INSTANCE.banner); }
+    public static double capeSwing() { return strength(INSTANCE.cape); }
     boolean speedometer = true;
     boolean windSounds = true;
     int ambientVolume = 65, mountainVolume = 80, forestVolume = 70, stormVolume = 85, indoorVolume = 18;
@@ -38,6 +62,7 @@ public final class WindSettings {
                     settings.flowerPetals = Math.clamp(settings.flowerPetals, 0, 200);
                     settings.litterSwirls = Math.clamp(settings.litterSwirls, 0, 200);
                     settings.sandSwirls = Math.clamp(settings.sandSwirls, 0, 200);
+                    settings.dustDevils = Math.clamp(settings.dustDevils, 0, 200);
                     return settings;
                 }
             } catch (IOException | JsonParseException e) {

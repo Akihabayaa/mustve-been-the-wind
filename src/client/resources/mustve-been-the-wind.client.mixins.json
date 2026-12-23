@@ -3,6 +3,8 @@
 	"package": "com.example.dynamicwind.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"HangingSignChunkMixin",
+		"HangingSignWindMixin",
 		"WeatherWindMixin",
 		"BannerWindMixin",
 		"BannerFlagMixin",
@@ -10,6 +12,8 @@
 		"FallingParticleMixin",
 		"CapeMixin",
 		"VegetationMixin",
+		"TerrainBufferMixin",
+		"TerrainDataMixin",
 		"TerrainShaderMixin"
 	],
 	"injectors": {

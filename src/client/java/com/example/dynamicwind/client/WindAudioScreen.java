@@ -28,7 +28,8 @@ public final class WindAudioScreen extends Screen {
         addRenderableWidget(Button.builder(masterLabel(), button -> {
             settings.windSounds = !settings.windSounds;
             button.setMessage(masterLabel());
-        }).bounds(left, top + 18, 224, 20).build());
+        }).bounds(left, top + 18, 224, 20).build()).setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+            Component.literal("Switch all ambient wind layers together. Flight audio is separate.")));
         slider(top + 42, "Overall volume", settings.ambientVolume, v -> settings.ambientVolume = v);
         slider(top + 65, "Mountain whistles", settings.mountainVolume, v -> settings.mountainVolume = v);
         slider(top + 88, "Forest rustle", settings.forestVolume, v -> settings.forestVolume = v);
@@ -53,7 +54,13 @@ public final class WindAudioScreen extends Screen {
             protected void applyValue() {
                 changed.accept((int) Math.round(value * 100));
             }
-        });
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(switch (label) {
+            case "Mountain whistles" -> "Wind whistling near high terrain and mountain biomes.";
+            case "Forest rustle" -> "Leaf rustling near forest, taiga and jungle canopies.";
+            case "Storm howl" -> "Wind rising with rain and thunder.";
+            case "Indoor volume" -> "Percentage of outdoor wind volume heard under a roof.";
+            default -> "Scales all three layers within Minecraft's Ambient channel.";
+        })));
     }
 
     @Override

@@ -9,6 +9,11 @@ public final class WindChecks {
         check(full > 0 && full < thermal.lift() / 2 && thermal.glideLift(0.5, 0, 0) < full, "glide speed ramp");
         check(thermal.glideLift(0, 0, 1) == full && thermal.glideLift(1, 0.2, 0) == 0, "bounded climb");
         checkTerrain(east);
+        Wind uniform = Wind.sample(56, 155, 65, 0, 1, 63, 0, 0, false, false, false, false);
+        check(uniform.highway() == 0 && uniform.lift() == 0 && Math.abs(uniform.speed() - 5.2) < 1e-8,
+            "disable altitude, gusts, lanes and thermals");
+        check(Atmosphere.at(23, 100, -5000, 2000, 6000, 1, 63, 1, 1, false)
+            .apply(uniform, false, false, false, false).equals(uniform), "disable atmospheric effects");
         checkAtmosphere();
         check(east.speed() == 10 && east.bearing() == 90, "manual speed and direction");
         check(Wind.forced(0, 0, false, false) == Wind.CALM, "manual calm");

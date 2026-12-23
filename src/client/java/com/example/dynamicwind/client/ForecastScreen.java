@@ -62,9 +62,11 @@ public final class ForecastScreen extends Screen {
             pinned = null;
             dragOrigin = null;
         });
-        addRenderableWidget(Button.builder(Component.literal(overlay ? "Show terrain" : "Show wind"), b -> {
-            overlay = !overlay;
-            b.setMessage(Component.literal(overlay ? "Show terrain" : "Show wind"));
+        var settings = WindSettings.INSTANCE;
+        addRenderableWidget(Button.builder(Component.literal(settings.mapColors ? "Show terrain" : "Show wind"), b -> {
+            settings.mapColors = !settings.mapColors;
+            settings.save();
+            b.setMessage(Component.literal(settings.mapColors ? "Show terrain" : "Show wind"));
         }).bounds(width - 124, TOP + mapHeight - 21, 114, 20).build());
         button("Back", width - 48, 41, this::onClose);
     }
@@ -121,8 +123,6 @@ public final class ForecastScreen extends Screen {
         return super.mouseReleased(event);
     }
 
-    private boolean overlay = true;
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
         super.extractRenderState(draw, mouseX, mouseY, delta);
@@ -145,7 +145,8 @@ public final class ForecastScreen extends Screen {
         draw.text(font, "N ↑", right - 22, 10, WHITE);
         draw.centeredText(font, Math.round(mapWidth * scale) + " blocks", LEFT + mapWidth / 2 + 10, 10, MUTED);
         draw.enableScissor(LEFT, TOP, right, TOP + mapHeight);
-        map.draw(draw, font, level, center, LEFT, TOP, mapWidth, mapHeight, scale, seconds, overlay, pinned == null);
+        var settings = WindSettings.INSTANCE;
+        map.draw(draw, font, level, center, LEFT, TOP, mapWidth, mapHeight, scale, seconds, settings, pinned == null);
         draw.disableScissor();
         // Hover coordinates and new drags must match the terrain currently on screen.
         center = map.renderedCenter();
@@ -166,11 +167,17 @@ public final class ForecastScreen extends Screen {
         draw.text(font, String.format(Locale.ROOT, "Air   %.1f°C", air.temperature()), x, TOP + 55, WHITE);
         draw.text(font, String.format(Locale.ROOT, "%.0f hPa", air.pressure()), x, TOP + 68, WHITE);
         draw.text(font, "Highway  " + Math.round(100 * wind.highway()) + "%", x, TOP + 81, WHITE);
-        draw.text(font, "– –   Highway", x, TOP + 102, WHITE);
-        draw.text(font, "○     Updraft", x, TOP + 115, 0xffda9bff);
+        if (settings.mapContours) {
+            draw.text(font, "– –   Highway", x, TOP + 102, WHITE);
+            draw.text(font, "○     Updraft", x, TOP + 115, 0xffda9bff);
+        }
         draw.text(font, "●     Player", x, TOP + 128, 0xff7ac6ff);
         if (mapHeight >= 178) draw.text(font, "Drag to pan", x, TOP + mapHeight - 35, MUTED);
         int bar = TOP + mapHeight + 4;
+        if (!settings.mapColors) {
+            draw.centeredText(font, "Drag to pan   /   Scroll to zoom", LEFT + mapWidth / 2, bar + 4, MUTED);
+            return;
+        }
         for (int i = 0; i < mapWidth; i++) {
             draw.fill(LEFT + i, bar, LEFT + i + 1, bar + 4, WindMap.color(40.0 * i / (mapWidth - 1)));
         }

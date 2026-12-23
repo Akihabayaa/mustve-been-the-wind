@@ -30,12 +30,17 @@ final class WindDebris extends SingleQuadParticle {
 
     static void spin(Minecraft mc, WindParticles.Vortex vortex, boolean reduced, boolean red) {
         var atlas = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
-        int count = vortex.sand ? 24 : 16;
+        boolean sand = vortex.kind != WindParticles.Kind.LITTER;
+        int count = switch (vortex.kind) {
+            case LITTER -> 16;
+            case SHORE -> 24;
+            case DUST -> 32;
+        };
         if (reduced) count /= 2;
         for (int i = 0; i < count; i++) {
-            var sprite = atlas.getSprite(vortex.sand ? MustVeBeenTheWind.id("sand_grains")
+            var sprite = atlas.getSprite(sand ? MustVeBeenTheWind.id("sand_grains")
                 : Identifier.withDefaultNamespace("leaf_" + RNG.nextInt(12)));
-            int tint = vortex.sand ? (red ? 0xffe68951 : 0xffffe7a9) : AUTUMN[RNG.nextInt(AUTUMN.length)];
+            int tint = sand ? (red ? 0xffe68951 : 0xffffe7a9) : AUTUMN[RNG.nextInt(AUTUMN.length)];
             mc.particleEngine.add(new WindDebris(mc.level, sprite, vortex.center, Vec3.ZERO, vortex, tint));
         }
     }
@@ -49,7 +54,7 @@ final class WindDebris extends SingleQuadParticle {
         phase = random.nextDouble() * Math.TAU;
         radius = 0.3 + random.nextDouble() * 0.7;
         lifetime = vortex == null ? 34 + random.nextInt(12) : vortex.duration;
-        quadSize = vortex == null ? 0.085f : vortex.sand ? 0.125f : 0.105f;
+        quadSize = vortex == null ? 0.085f : vortex.kind == WindParticles.Kind.LITTER ? 0.105f : 0.125f;
         setSize(0.06f, 0.06f);
         setColor((tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f);
     }
@@ -61,7 +66,7 @@ final class WindDebris extends SingleQuadParticle {
 
     @Override
     public void tick() {
-        if (++age >= lifetime || onGround) {
+        if (++age >= lifetime || onGround || (vortex != null && vortex.finished)) {
             remove();
             return;
         }
@@ -81,7 +86,12 @@ final class WindDebris extends SingleQuadParticle {
             double envelope = Math.min(1, Math.min(t * 5, (1 - t) * 4));
             double height = envelope * (0.25 + 2.45 * radius + 1.65 * vortex.rise)
                 * (0.79 + 0.21 * Math.sin(phase + age * 0.085));
-            double spread = 0.12 + 0.32 * height;
+            if (vortex.kind == WindParticles.Kind.DUST) height *= 1.8;
+            double spread = switch (vortex.kind) {
+                case LITTER -> 0.12 + Math.min(0.84, 0.29 * height);
+                case SHORE -> 0.12 + 0.32 * height;
+                case DUST -> 0.18 + 0.2 * height;
+            };
             double angle = phase + vortex.spin + 0.32 * Math.sin(phase + age * 0.07);
             target = vortex.center.add(spread * Math.cos(angle), height, spread * Math.sin(angle));
         }

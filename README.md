@@ -10,7 +10,7 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 | **J** | Toggle local wind measurements |
 | **M** | Open the terrain and wind forecast |
 
-**Projectile drift and wind-driven fire start off.** Enabling fire can put wooden builds within reach of embers across a gap.
+**Dropped item drift, projectile drift and wind-driven fire start off.** Enabling fire can put wooden builds within reach of embers across a gap.
 
 ## Playing
 
@@ -20,16 +20,19 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 - Rain adds up to 50% to the base wind, and a full thunderstorm adds up to 125%. Storms also shift the direction. Wind changes gradually with the weather and the route overhead.
 - Oceans and mountains have stronger winds. Forests, jungles and taigas are calmer. Wind generally strengthens with altitude.
 - Watch a visible cape in third person to see the wind. Vanilla hides the cape when wearing an Elytra.
-- Crops bend at the tips and vines sway from their upper edges. These animations leave collision and plant growth unchanged.
+- Watch waves move downwind through crops, grass and ferns. Plant roots stay fixed, and vines sway from their upper edges.
+- Hanging lanterns pivot from their chains in strong wind. Hanging signs swing with their text, and exposed cobwebs flex gently. These animations leave collision, lighting and plant growth unchanged.
 - Placed banners tilt and flutter with exposed wind. Wall banners have limited travel toward the wall.
 
-Flight and capes use biome exposure and sky visibility. Plant movement approximates the regional wind using time, position and height. It can appear under cover. It uses Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may disable it.
+![Wind moving a hanging sign and lantern above a field](docs/field.png)
+
+Flight and capes use biome exposure and sky visibility. For performance, plants, webs and lanterns share one wind sample near the camera. Plants can move under cover. Cobwebs require open sky and lanterns need skylight. These animations use Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may affect them. Hanging signs use the block entity renderer, so distant signs may disappear sooner than ordinary blocks.
 
 ## Rain, snow and sandstorms
 
 ![Sand grains blowing across the desert during thunder](docs/sandstorm.png)
 
-Open **K → Biomes and smoke → Weather particles**. Choose **Rain** or **Thunder** and tune rain, snow, blowing sand and rolling shrubs independently. Density ranges from 0% to 250% and size from 25% to 200%. For rain, size controls streak width. The settings change visual effects without changing which type of weather the biome receives.
+Open **K → Weather → Weather particles**. Choose **Rain** or **Thunder** and tune rain, snow, blowing sand and rolling shrubs independently. Density ranges from 0% to 250% and size from 25% to 200%. For rain, size controls streak width. The settings change visual effects without changing which type of weather the biome receives.
 
 Use **All biomes** for defaults, **Here** for your current biome or **Biome >** to pick any biome registered in the current world. Each changed row overrides its default for that biome and weather only. **Reset this page** clears that selection's overrides. The settings are local to your client.
 
@@ -48,21 +51,29 @@ Dry biomes use Minecraft's precipitation flag, including modded biomes that disa
 
 Turning off angled rain or soft snowfall restores the corresponding vanilla precipitation. To hide falling rain or snow instead, keep the effect enabled and set its density to zero. Vanilla ground splashes and weather sounds remain. Minecraft's **Minimal** particle setting keeps vanilla snow and skips sandstorms. The **Drifting snow** slider controls ambient snow in clear weather.
 
-## Personal effects
+## Settings
 
-![K settings for flight, particles, weather and optional gameplay](docs/settings.png)
+![K settings categories and display controls](docs/settings.png)
 
-Open **K** to adjust the following settings. Each player controls their own visuals and audio.
+Press **K** and hover over controls for help. Visual and audio settings are personal. Set an effect slider to 0% to switch it off.
 
-| Page | Controls |
+| Category | Controls |
 | --- | --- |
-| **Speedometer** | Enabled by default. Shows your smoothed 3D travel speed in blocks per second while gliding or flying in Creative. Diving counts toward your speed. |
-| **Leaves and swirls** | Adjust vanilla falling leaf drift from 0 to 100%. Set flower, leaf swirl and sand swirl rates separately from 0 to 200%. |
-| **Biomes and smoke** | Set desert sand, drifting snow, forest leaves, cherry grove petals and badlands dust independently from 0 to 200%. Toggle campfire smoke drift separately. |
-| **Environmental audio** | Toggle ambient wind and adjust overall volume, mountain whistles, forest rustle, storm howls and indoor volume. Shelter softens the sound. |
-| **Wind controls** | Toggle air streaks and the Elytra tailwind sound separately. Both start on. |
+| **Display** | Flight speed, local wind readout and separate switches for ground streaks, highway ribbons and updraft spirals. Flight speed measures 3D travel in blocks per second while gliding or flying in Creative. |
+| **Gameplay** | Elytra speed, lift, dropped items, projectile drift, fire spread and the natural wind model. See [gameplay rules](#optional-gameplay). |
+| **Blocks & cloth** | Swing strength for hanging lanterns and signs, web movement, banner flutter and capes. |
+| **Vegetation** | Independent movement strength for crops, grass and ferns, vines and synchronized field waves. |
+| **Particles** | Tree leaf drift, flower petals, leaf swirls, beach swirls and dust devils. |
+| **Weather** | Rain, snow, blowing sand and shrubs by weather and biome. Adjust ambient biome particles and campfire smoke separately. |
+| **Sound** | Tailwind volume, ambient master switch, mountain whistles, forest rustle, storm howl and indoor volume. |
+| **Forecast** | Open the map and toggle speed colors, flow lines, local readings and highway and updraft contours. |
+| **Testing** | Manual wind presets, air block arrows and radius, a test cape and local measurements. |
 
-At full drift, falling vanilla leaves accelerate toward the local wind speed. Leaves can still flutter, fall and hit obstacles. Wildflowers shed white and yellow petals in strong wind. Pink petals shed pink ones. Dry gusts can gather leaf litter or leaves beneath trees into moving swirls. Look for sand swirls on exposed beach sand or sand near water. Wind carries these columns along and lift helps them last longer. The effects leave blocks intact.
+### Leaves and dust devils
+
+At full drift, falling vanilla leaves accelerate toward the local wind speed. Leaves can still flutter, fall and hit obstacles. Wildflowers shed white and yellow petals in strong wind. Pink petals shed pink ones. Leaf swirls only form on actual leaf litter. Their center stays within 2.5 blocks of the source and they stop if it is removed. A leafy canopy alone cannot trigger one. Look for sand swirls on exposed beach sand or sand near water. Wind carries these columns along and lift helps them last longer. The effects leave blocks intact.
+
+**Dust devils** occasionally form on exposed inland sand, red sand or terracotta in deserts and badlands. Look around midday when the estimated air temperature reaches 30 °C and wind reaches 2 blocks/s. They require strong daytime heating and dry weather. These narrow vortices are separate from shoreline swirls and rain-triggered sandstorms.
 
 Set individual particle rates to zero to disable them. Minecraft's **Decreased** and **Minimal** particle settings also reduce or suppress extra particles.
 
@@ -94,9 +105,9 @@ Arrows point downwind and labels show speed in blocks per second. The color scal
 
 ### Testing and effects
 
-Open **K → Wind controls**. Air streaks and flight audio are independently switchable and on by default. The audio uses the Players volume channel.
+Open **K → Testing → Wind controls**. Air streaks and flight audio are independently switchable and on by default. The audio uses the Players volume channel.
 
-In a private single-player world, select **Steady**, **Highway** or **Updraft** and set a speed from 0 to 40 blocks per second and a compass bearing. **Tailwind** and **Headwind** set a fixed direction from your current facing. Fly under open sky to feel the change. The override replaces natural weather and biome effects for flight, capes, the map and wind indicators. Plant shaders still use their own approximate regional wind.
+In a private single-player world, select **Steady**, **Highway** or **Updraft** and set a speed from 0 to 40 blocks per second and a compass bearing. **Tailwind** and **Headwind** set a fixed direction from your current facing. Fly under open sky to feel the change. The override replaces natural weather and biome effects for flight, capes, the map and wind indicators. The terrain animations also follow the test wind.
 
 Select **Natural** to restore normal wind. Leaving the world or opening it to LAN also clears the override.
 
@@ -110,8 +121,13 @@ Debug tools start off. Manual wind overrides are temporary. Client preferences p
 
 ## Optional gameplay
 
-In a private single-player world, **K → Projectile drift** and **K → Wind-driven fire** apply to the integrated server. These preferences carry across saves in the same Minecraft installation. Opening a world to LAN disables both effects.
+Open **K → Gameplay** in a private world. These settings carry across saves in the same Minecraft installation. Elytra speed changes and lift start enabled and can be turned off separately. Opening a world to LAN disables item drift, projectile drift and wind-driven fire.
 
+**Gameplay → Natural wind** controls weather, gusts, highways, thermals, biome exposure, altitude, terrain, coastal breezes, temperature, pressure, Coriolis deflection and wind belts. These switches affect natural airflow. Use Natural in Wind controls to leave manual test mode.
+
+![Natural wind settings](docs/natural-wind.png)
+
+- **Dropped items** drift sideways in open air. Grounded items and items in water or lava keep their ordinary movement.
 - **Projectile drift** adds a small wind acceleration to exposed arrows, tridents and thrown projectiles such as snowballs and eggs. Gravity still applies.
 - **Wind-driven fire** redirects some vanilla spread attempts downwind through clear air. Starting at 4 blocks/s embers can reach two blocks downwind. At 20 blocks/s or more they can reach three. Vanilla fire rules, rain checks and flammability still apply.
 
@@ -120,9 +136,15 @@ On a dedicated server, the administrator can edit `config/mustve-been-the-wind-g
 ```json
 {
   "projectiles": false,
-  "fire": false
+  "fire": false,
+  "items": false,
+  "flight": true,
+  "uplift": true,
+  "disabled": []
 }
 ```
+
+The server sends its rules to compatible clients on join. To turn off individual features, put their names in `disabled`. Supported values are `WEATHER`, `GUSTS`, `HIGHWAYS`, `THERMALS`, `BIOMES`, `ALTITUDE`, `TERRAIN`, `COASTS`, `TEMPERATURE`, `PRESSURE`, `CORIOLIS` and `BELTS`.
 
 ## Installation
 
@@ -130,6 +152,6 @@ Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.7.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.8.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 Licensed under CC0-1.0.

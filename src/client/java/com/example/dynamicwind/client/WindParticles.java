@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -69,7 +70,10 @@ public final class WindParticles {
         }
         ParticleStatus setting = client.options.particles().get();
         if (client.isPaused() || setting == ParticleStatus.MINIMAL) return;
-        if (vortex != null && !vortex.tick(level)) vortex = null;
+        if (vortex != null && !vortex.tick(level)) {
+            vortex.finished = true;
+            vortex = null;
+        }
         if (petalDelay > 0) petalDelay--;
         WindSettings settings = WindSettings.INSTANCE;
         if (swirlDelay > 0) swirlDelay--;
@@ -86,7 +90,6 @@ public final class WindParticles {
             int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
             var ground = chunk.getBlockState(pos.set(x, top, z));
             boolean canopy = ground.is(BlockTags.LEAVES);
-            boolean sand = ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND);
             int y = top + 1;
             if (canopy) {
                 y = origin.getY() + 2;
@@ -104,17 +107,58 @@ public final class WindParticles {
                 WindDebris.petal(client, pos, wind, pink);
                 int interval = (int) Math.clamp(50 - wind.speed() * 1.65, 10, 38);
                 petalDelay = Math.max(5, interval * (reduced ? 200 : 100) / settings.flowerPetals);
-            } else if (swirlDelay == 0 && vortex == null && (litter || ((canopy || sand) && state.isAir()))
-                    && !level.isRainingAt(pos) && chunk.getBlockState(pos.above()).isAir()) {
-                int amount = sand ? settings.sandSwirls : settings.litterSwirls;
-                if (amount == 0 || RANDOM.nextInt(litter ? 5 : 36) != 0) continue;
+            } else if (swirlDelay == 0 && vortex == null && (litter || (!canopy && state.isAir()))) {
+                boolean sand = ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND);
+                boolean clay = ground.is(BlockTags.TERRACOTTA);
+                if (!litter && !sand && !clay) continue;
+                if (RANDOM.nextInt(litter ? 5 : 36) != 0 || level.isRainingAt(pos)
+                        || !chunk.getBlockState(pos.above()).isAir()) continue;
+                Kind kind;
+                if (litter) {
+                    kind = Kind.LITTER;
+                } else if (sand && shore(level, pos)) {
+                    kind = Kind.SHORE;
+                } else {
+                    if (settings.dustDevils == 0 || !hotDesert(level, pos)) continue;
+                    kind = Kind.DUST;
+                }
+                int amount = kind.amount();
+                if (amount == 0) continue;
                 Wind wind = outdoors(level, pos);
-                if (wind.speed() < (sand ? 5 : 3.5) || (sand && !shore(level, pos))) continue;
-                vortex = new Vortex(pos, wind, sand);
-                WindDebris.spin(client, vortex, reduced, ground.is(Blocks.RED_SAND));
+                if (wind.speed() < kind.minSpeed) continue;
+                vortex = new Vortex(pos, wind, kind);
+                WindDebris.spin(client, vortex, reduced, clay || ground.is(Blocks.RED_SAND));
                 swirlDelay = vortex.duration + (80 + RANDOM.nextInt(130)) * 100 / amount;
             }
             if (petalDelay > 0 && swirlDelay > 0) return;
+        }
+    }
+
+    private static boolean hotDesert(ClientLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        if (level.getRainLevel(1) > 0.05f || (!biome.is(Biomes.DESERT) && !biome.is(BiomeTags.IS_BADLANDS))
+                || !level.canSeeSky(pos)) return false;
+        var air = WindField.conditions(level, pos, 0);
+        return air.heating() > 0.4 && air.temperature() >= 30;
+    }
+
+    enum Kind {
+        LITTER(3.5, 108), SHORE(5, 88), DUST(2, 146);
+
+        final double minSpeed;
+        final int baseTicks;
+
+        Kind(double minSpeed, int baseTicks) {
+            this.minSpeed = minSpeed;
+            this.baseTicks = baseTicks;
+        }
+
+        int amount() {
+            return switch (this) {
+                case LITTER -> WindSettings.INSTANCE.litterSwirls;
+                case SHORE -> WindSettings.INSTANCE.sandSwirls;
+                case DUST -> WindSettings.INSTANCE.dustDevils;
+            };
         }
     }
 
@@ -135,7 +179,9 @@ public final class WindParticles {
 
     // One shared moving center and a single wind sample per five ticks for the whole column.
     static final class Vortex {
-        final boolean sand;
+        final Kind kind;
+        final BlockPos source;
+        boolean finished;
         final int duration;
         Vec3 center;
         Wind wind;
@@ -143,26 +189,41 @@ public final class WindParticles {
         double spin;
         double rise;
 
-        Vortex(BlockPos pos, Wind wind, boolean sand) {
-            this.sand = sand;
+        Vortex(BlockPos pos, Wind wind, Kind kind) {
+            this.kind = kind;
+            source = pos.immutable();
             this.wind = wind;
             center = Vec3.atBottomCenterOf(pos).add(0, 0.13, 0);
             rise = Math.clamp(wind.lift() / 0.048, 0, 1);
-            duration = (sand ? 88 : 108) + (int) (Math.min(40, wind.speed()) * 0.8 + 34 * rise);
+            duration = kind.baseTicks + (int) (Math.min(40, wind.speed()) * 0.8 + 34 * rise);
         }
 
         boolean tick(ClientLevel level) {
-            if (++age >= duration) return false;
+            if (++age >= duration || kind.amount() == 0) return false;
             BlockPos pos = BlockPos.containing(center);
-            if (age % 5 == 0) wind = outdoors(level, pos);
+            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null) return false;
+            if (kind == Kind.LITTER) {
+                var origin = level.getChunkSource().getChunkNow(source.getX() >> 4, source.getZ() >> 4);
+                if (origin == null || !origin.getBlockState(source).is(Blocks.LEAF_LITTER)) return false;
+            }
+            if (age % 5 == 0) {
+                if (kind == Kind.DUST && !hotDesert(level, pos)) return false;
+                wind = outdoors(level, pos);
+            }
             double strength = Math.min(1, wind.speed() / 40);
             rise += (Math.clamp(wind.lift() / 0.048, 0, 1) - rise) * 0.12;
             spin += 0.14 + 0.17 * strength + 0.065 * rise;
             double drift = Math.min(0.18, wind.speed() * 0.0043) * (1 + 0.35 * rise);
             double heading = Math.atan2(wind.z(), wind.x()) + 0.56 * Math.sin(age * 0.081);
-            center = center.add(drift * Math.cos(heading), 0, drift * Math.sin(heading));
-            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk == null) return false;
+            if (kind == Kind.LITTER) {
+                // Approach a moving point downwind without leaving the source patch.
+                double sway = Math.min(2.5, drift * 24) * (0.79 + 0.21 * Math.sin(spin * 0.47));
+                Vec3 target = Vec3.atBottomCenterOf(source).add(sway * Math.cos(heading), 0.13, sway * Math.sin(heading));
+                center = center.lerp(target, 0.09);
+            } else {
+                center = center.add(drift * Math.cos(heading), 0, drift * Math.sin(heading));
+            }
             int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() & 15, pos.getZ() & 15);
             if (Math.abs(top + 1 - center.y) < 1.6) center = center.add(0, (top + 1.13 - center.y) * 0.22, 0);
             return true;

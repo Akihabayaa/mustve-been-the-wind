@@ -26,19 +26,25 @@ public record Atmosphere(double temperature, double pressure, double heating,
     }
 
     public Wind apply(Wind base) {
+        return apply(base, true, true, true, true);
+    }
+
+    Wind apply(Wind base, boolean belts, boolean rotation, boolean pressureEffect, boolean temperatureEffect) {
         double lat = Math.abs(latitude);
         // Smooth transitions between tropical easterlies, westerlies and polar easterlies.
         double middle = Math.clamp(Math.min((lat - 0.25) / 0.12, (0.76 - lat) / 0.15), 0, 1);
         double zonal = -0.32 + 0.73 * middle;
         double meridional = latitude * (0.32 - 0.57 * middle);
         // More turbulent mixing over warm sunlit land brings faster air down to the surface.
-        double mixing = Math.clamp(0.94 + 0.09 * heating + 0.1 * convection - 0.15 * stability, 0.6, 1.3);
-        double east = (base.x() + zonal + pressureEast) * mixing;
-        double south = (base.z() + meridional + pressureSouth) * mixing;
-        double turn = latitude * 0.48;
+        double stable = pressureEffect ? stability : 0;
+        double mixing = Math.clamp((temperatureEffect ? 0.94 + 0.09 * heating + 0.1 * convection : 1)
+            - 0.15 * stable, 0.6, 1.3);
+        double east = (base.x() + (belts ? zonal : 0) + (pressureEffect ? pressureEast : 0)) * mixing;
+        double south = (base.z() + (belts ? meridional : 0) + (pressureEffect ? pressureSouth : 0)) * mixing;
+        double turn = rotation ? latitude * 0.48 : 0;
         // A positive rotation in east/south coordinates turns right in the north.
         double c = Math.cos(turn), s = Math.sin(turn);
-        double lift = base.lift() * (0.34 + 0.76 * convection) - 0.005 * stability;
+        double lift = base.lift() * (temperatureEffect ? 0.34 + 0.76 * convection : 1) - 0.005 * stable;
         return new Wind(east * c - south * s, south * c + east * s,
             Math.clamp(lift, -0.01, 0.048), base.highway());
     }

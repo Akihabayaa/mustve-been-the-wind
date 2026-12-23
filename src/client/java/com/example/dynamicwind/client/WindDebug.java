@@ -63,7 +63,7 @@ final class WindDebug {
         double bearing = wind.bearing();
         String toward = DIRECTIONS[(int) Math.round(bearing / 45) % 8];
         Vec3 motion = player.getDeltaMovement();
-        double bonus = wind.speedFactor(motion.x, motion.z) - 1;
+        double bonus = com.example.dynamicwind.GameplayWind.flight() ? wind.speedFactor(motion.x, motion.z) - 1 : 0;
         String[] lines = {
             speed == 0 ? "WIND   Calm" : String.format(Locale.ROOT, "WIND   %.1f b/s  %s  %03d°",
                 speed * 10, toward, Math.round(bearing) % 360),

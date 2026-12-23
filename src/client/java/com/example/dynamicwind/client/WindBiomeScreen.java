@@ -21,6 +21,8 @@ public final class WindBiomeScreen extends Screen {
             flip.run();
             b.setMessage(label(name, get));
         }).bounds(width / 2 + 4, height / 2 - 60 + row * 23, column(), 20).build();
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+            "Smoke rises above a campfire before curving downwind.")));
         addRenderableWidget(button);
     }
 
@@ -51,7 +53,13 @@ public final class WindBiomeScreen extends Screen {
                     int percent = WindBiomes.SETTINGS.density(type);
                     setMessage(Component.literal(type.label + "   " + (percent == 0 ? "OFF" : percent + "%")));
                 }
-            });
+            }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(switch (type) {
+                case SAND -> "Low sand grains in dry desert wind. Adjust storms under Weather particles.";
+                case SNOW -> "Drifting flakes in clear, cold air. Storm snowfall has its own controls.";
+                case DUST -> "Windblown badlands dust in clear weather.";
+                case PETALS -> "Pink petals floating in cherry groves.";
+                case LEAVES -> "Extra leaves in forests, jungles and taigas. Tree leaf drift affects vanilla leaves.";
+            })));
         }
         var settings = WindBiomes.SETTINGS;
         addRenderableWidget(Button.builder(Component.literal("Weather particles..."), button ->

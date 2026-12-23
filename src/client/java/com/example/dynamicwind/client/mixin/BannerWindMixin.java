@@ -22,7 +22,8 @@ abstract class BannerWindMixin {
     private void wind$extractFlag(BannerBlockEntity banner, BannerRenderState state, float partialTick,
                                   Vec3 camera, ModelFeatureRenderer.CrumblingOverlay overlay, CallbackInfo ci) {
         var level = banner.getLevel();
-        if (level == null) return;
+        double amount = com.example.dynamicwind.client.WindSettings.bannerSwing();
+        if (level == null || amount == 0) return;
         Wind wind = WindField.at(level, banner.getBlockPos());
         if (wind.speed() < 0.01) return;
 
@@ -36,6 +37,7 @@ abstract class BannerWindMixin {
         double ripple = 0.0314 * Math.cos(phase) + Math.min(1, wind.speed() / 15)
             * (0.079 * Math.sin(phase * 5) + 0.036 * Math.sin(phase * 9));
         double tilt = -0.0393 - 0.85 * Math.tanh(normal * 0.62) + ripple;
+        tilt = Math.clamp(-0.0393 + amount * (tilt + 0.0393), -1.35, 1.35);
         if (wall) tilt = Math.min(-0.006, tilt);
 
         // The renderer queues the same Float for every cloth layer. Vanilla reserves

@@ -25,25 +25,31 @@ public record Wind(double x, double z, double lift, double highway) {
 
     public static Wind sample(double x, double y, double z, double ticks, double exposure,
                               int seaLevel, double rain, double thunder) {
+        return sample(x, y, z, ticks, exposure, seaLevel, rain, thunder, true, true, true, true);
+    }
+
+    static Wind sample(double x, double y, double z, double ticks, double exposure, int seaLevel,
+                       double rain, double thunder, boolean altitudeEffect, boolean gusts,
+                       boolean lanes, boolean thermals) {
         double t = ticks / 20;
         double altitude = y - seaLevel;
         // Match the terrain shader's 24,000-tick clock without a jump at rollover.
         double phase = Math.TAU * (ticks % 24000) / 24000;
         double angle = phase * 2 + 0.8 * Math.sin(phase * 7 + z / 600)
             + 0.55 * Math.cos(x / 440 - phase * 4);
-        double gust = 0.80 + 0.18 * Math.sin(phase * 48 - x / 35)
-            + 0.12 * Math.cos(phase * 83 + z / 28);
+        double gust = gusts ? 0.80 + 0.18 * Math.sin(phase * 48 - x / 35)
+            + 0.12 * Math.cos(phase * 83 + z / 28) : 0.80;
         double storm = 0.5 * rain + 0.75 * thunder;
         angle += storm * 0.24 * Math.sin(t / 9 + x / 110 + z / 180);
-        double altitudeScale = Math.clamp(0.65 + altitude / 190, 0.25, 1.45);
+        double altitudeScale = altitudeEffect ? Math.clamp(0.65 + altitude / 190, 0.25, 1.45) : 0.65;
         double air = smooth((altitude - 4) / 23) * smooth((310 - altitude) / 70);
         double east = Math.cos(angle), south = Math.sin(angle);
         // Fast air follows the zero contours of a drifting field. Different scales,
         // rotations and drift speeds let the lanes meander, join and separate.
-        double contour = air > 0 ? streamField(x, z, t) : 1;
+        double contour = lanes && air > 0 ? streamField(x, z, t) : 1;
         double highway = air * smooth(1 - Math.abs(contour) / 0.42);
         double strength = exposure * gust * altitudeScale * (1 + storm) * (1 + 1.15 * highway);
-        double lift = thermal(x, z, t) * air * Math.min(1, strength * 1.35) * 0.048;
+        double lift = thermals ? thermal(x, z, t) * air * Math.min(1, strength * 1.35) * 0.048 : 0;
         if (highway > 0) {
             // Reduce the velocity component across the contour. The denominator
             // damps turns where the gradient fades, including at lane junctions.

@@ -17,6 +17,7 @@ public class MustVeBeenTheWind implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		GameplayWind.init();
 		LOGGER.info("Wind gameplay settings loaded (projectiles={}, fire={})",
 			GameplayWind.projectiles(), GameplayWind.fire());
 	}

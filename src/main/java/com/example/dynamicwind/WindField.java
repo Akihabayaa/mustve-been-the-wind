@@ -9,6 +9,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
+import static com.example.dynamicwind.GameplayWind.enabled;
+import static com.example.dynamicwind.WindRule.*;
+
 public final class WindField {
     private WindField() {}
 
@@ -52,11 +55,14 @@ public final class WindField {
         if (manual != null) return manual;
         var biome = surfaceBiome(level, pos);
         Atmosphere air = atmosphere(level, biome, x, y, z, offset);
+        boolean weather = enabled(WEATHER);
         Wind base = Wind.sample(x, y, z, level.getGameTime() + (double) offset,
-            biome == null ? 1 : exposure(biome), level.getSeaLevel(),
-            level.getRainLevel(1), level.getThunderLevel(1));
-        Wind regional = air.apply(base);
-        return biome == null ? regional : TerrainWind.apply(level, pos, regional, air.heating());
+            biome == null || !enabled(BIOMES) ? 1 : exposure(biome), level.getSeaLevel(),
+            weather ? level.getRainLevel(1) : 0, weather ? level.getThunderLevel(1) : 0,
+            enabled(ALTITUDE), enabled(GUSTS), enabled(HIGHWAYS), enabled(THERMALS));
+        Wind regional = air.apply(base, enabled(BELTS), enabled(CORIOLIS), enabled(PRESSURE), enabled(TEMPERATURE));
+        return biome == null || !enabled(TERRAIN) ? regional
+            : TerrainWind.apply(level, pos, regional, enabled(COASTS) ? air.heating() : 0);
     }
 
     public static Atmosphere conditions(Level level, BlockPos pos, int seconds) {
@@ -69,7 +75,8 @@ public final class WindField {
         return Atmosphere.at(x, y, z, level.getGameTime() + (double) offset,
             level.getOverworldClockTime() + (double) offset,
             biome == null ? 0.8 : biome.value().getBaseTemperature(), level.getSeaLevel(),
-            level.getRainLevel(1), level.getThunderLevel(1), biome != null && biome.is(BiomeTags.IS_OCEAN));
+            enabled(WEATHER) ? level.getRainLevel(1) : 0, enabled(WEATHER) ? level.getThunderLevel(1) : 0,
+            biome != null && biome.is(BiomeTags.IS_OCEAN));
     }
 
     // Sample the surface even when the map is set to a high altitude. Read only loaded

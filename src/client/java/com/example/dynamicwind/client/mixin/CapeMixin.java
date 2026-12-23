@@ -25,14 +25,14 @@ abstract class CapeMixin {
             state.skin = new PlayerSkin(skin.body(), cape, skin.elytra(), skin.model(), skin.secure());
             state.showCape = true;
         }
-        if (!state.showCape) return;
+        if (!state.showCape || WindSettings.capeSwing() == 0) return;
         Wind wind = WindField.at(avatar, partialTick);
         double yaw = Math.toRadians(state.bodyRot);
         double back = wind.x() * Math.sin(yaw) - wind.z() * Math.cos(yaw);
         double side = wind.x() * Math.cos(yaw) + wind.z() * Math.sin(yaw);
         double flutter = Math.sin((avatar.tickCount + partialTick) * 0.37);
         // Bound cloth rotation in a storm even when a strong lane crosses a mountain.
-        double scale = 1 / Math.max(1, wind.speed() / 24);
+        double scale = WindSettings.capeSwing() / Math.max(1, wind.speed() / 24);
         state.capeLean += (float) (Math.max(0, back) * scale * 30);
         state.capeLean2 -= (float) (side * scale * (24 + 4 * flutter));
         state.capeFlap += (float) (Math.hypot(wind.x(), wind.z()) * scale * (5 + 3 * flutter));

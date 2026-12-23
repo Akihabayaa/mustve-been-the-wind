@@ -27,6 +27,8 @@ final class WindEffects {
     private static int retry;
 
     static void tick(Minecraft client) {
+        var settings = WindSettings.INSTANCE;
+        settings.sampleTerrain(client);
         var level = client.level;
         var player = client.player;
         if (level == null || player == null || level.dimension() != Level.OVERWORLD) {
@@ -43,7 +45,7 @@ final class WindEffects {
             Vec3 v = player.getDeltaMovement();
             Wind wind = WindField.at(player, 0);
             double push = (wind.x() * v.x + wind.z() * v.z) / Math.max(0.35, v.horizontalDistance());
-            target = (float) Math.clamp(push * 0.39, 0, 0.8);
+            target = (float) Math.clamp(push * 0.39, 0, 0.8) * Math.clamp(settings.flightVolume, 0, 100) / 100f;
         }
         var manager = client.getSoundManager();
         if (sound != null && (sound.isStopped() || !manager.isActive(sound))) sound = null;
@@ -65,14 +67,16 @@ final class WindEffects {
         }
         if (player.onGround() || clearance < 8) {
             RIBBONS.clear();
-            groundStreaks(client, level);
+            if (settings.groundStreaks) groundStreaks(client, level);
+            else GROUND.clear();
             return;
         }
         GROUND.clear();
         Vec3 eye = player.getEyePosition();
         long now = level.getGameTime();
         double visibility = Math.clamp((clearance - 6) / 22, 0, 1);
-        RIBBONS.removeIf(r -> !r.draw(level, eye, now, visibility));
+        RIBBONS.removeIf(r -> !(r.spiral ? settings.spirals : settings.highways) || !r.draw(level, eye, now, visibility));
+        if (!settings.spirals && !settings.highways) return;
         if (client.isPaused()) return;
 
         // Probe a fixed number of nearby locations instead of scanning the volume.
@@ -84,8 +88,10 @@ final class WindEffects {
             if (!open(level, pos)) continue;
             Wind wind = WindField.at(level, pos);
             double rise = wind.lift() / 0.048;
-            if (wind.highway() < 0.15 && rise < 0.1) continue;
-            boolean spiral = rise >= 0.1 && (wind.highway() < 0.15 || RANDOM.nextBoolean());
+            boolean lane = settings.highways && wind.highway() >= 0.15;
+            boolean column = settings.spirals && rise >= 0.1;
+            if (!lane && !column) continue;
+            boolean spiral = column && (!lane || RANDOM.nextBoolean());
             RIBBONS.add(new Ribbon(center, wind, spiral, now, offset(Math.PI)));
         }
     }

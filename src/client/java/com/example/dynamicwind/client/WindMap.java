@@ -46,7 +46,7 @@ public final class WindMap implements AutoCloseable {
     private int[] terrain;
     private BlockPos origin;
     private long windTime, terrainTime;
-    private boolean heat, following;
+    private boolean heat, flow, readings, contours, following;
 
     BlockPos renderedCenter() {
         return origin;
@@ -59,7 +59,7 @@ public final class WindMap implements AutoCloseable {
     }
 
     public void draw(GuiGraphicsExtractor draw, Font font, ClientLevel level, BlockPos center,
-                     int left, int top, int w, int h, double blocksPerPixel, int seconds, boolean overlay,
+                     int left, int top, int w, int h, double blocksPerPixel, int seconds, WindSettings settings,
                      boolean followPlayer) {
         if (w < 1 || h < 1) return;
         var client = Minecraft.getInstance();
@@ -73,10 +73,12 @@ public final class WindMap implements AutoCloseable {
             terrain = new int[w * h];
         }
         long time = level.getGameTime();
+        boolean changed = heat != settings.mapColors || flow != settings.mapFlow
+            || readings != settings.mapReadings || contours != settings.mapContours;
         // During flight, do not rasterize a whole new terrain image for every block crossed.
         // Keep small movements aligned to the cached image until the next sample.
         // Manual movement and the first frame after Center must never be swallowed by this cache.
-        if (followPlayer && following && origin != null && zoom == blocksPerPixel && forecast == seconds && heat == overlay
+        if (followPlayer && following && origin != null && zoom == blocksPerPixel && forecast == seconds && !changed
                 && time >= windTime && time - windTime < 4
                 && Math.abs(center.getY() - origin.getY()) < 4
                 && Math.abs(center.getX() - origin.getX()) < 5 * zoom
@@ -87,12 +89,15 @@ public final class WindMap implements AutoCloseable {
         boolean moved = origin == null || origin.getX() != center.getX() || origin.getZ() != center.getZ()
             || zoom != blocksPerPixel;
         boolean refresh = moved || time < terrainTime || time - terrainTime >= 60;
-        boolean update = refresh || !center.equals(origin) || forecast != seconds || heat != overlay
-            || time - windTime >= 6;
+        boolean update = refresh || changed || ((settings.mapColors || settings.mapFlow || settings.mapReadings
+            || settings.mapContours) && (!center.equals(origin) || forecast != seconds || time - windTime >= 6));
         origin = center.immutable();
         zoom = blocksPerPixel;
         forecast = seconds;
-        heat = overlay;
+        heat = settings.mapColors;
+        flow = settings.mapFlow;
+        contours = settings.mapContours;
+        readings = settings.mapReadings;
         if (refresh) {
             terrainTime = time;
             readTerrain(level);
@@ -170,6 +175,28 @@ public final class WindMap implements AutoCloseable {
     }
 
     private void paint(ClientLevel level) {
+        labels.clear();
+        int[] pixels = ((DataBufferInt) raster.getRaster().getDataBuffer()).getData();
+        if (heat || flow || contours) {
+            shade(level, pixels);
+        } else {
+            for (int i = 0; i < pixels.length; i++) pixels[i] = terrain[i] | 0xff000000;
+        }
+        if (readings) {
+            Graphics2D g = raster.createGraphics();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                symbols(g, level);
+            } finally {
+                g.dispose();
+            }
+        }
+        var image = texture.getPixels();
+        for (int i = 0; i < pixels.length; i++) image.setPixel(i % width, i / width, pixels[i]);
+        texture.upload();
+    }
+
+    private void shade(ClientLevel level, int[] pixels) {
         // Interpolate the forecast separately from the terrain to preserve fine shorelines.
         int stride = width / GRID + 2;
         Wind[] grid = new Wind[stride * (height / GRID + 2)];
@@ -179,7 +206,6 @@ public final class WindMap implements AutoCloseable {
             fastest = Math.max(fastest, grid[i].speed());
         }
         maximum = Math.max(8, (int) Math.ceil(fastest / 8) * 8);
-        int[] pixels = ((DataBufferInt) raster.getRaster().getDataBuffer()).getData();
         int[] above = new int[width];
         for (int y = 0; y < height; y++) {
             int previous = 0;
@@ -194,6 +220,10 @@ public final class WindMap implements AutoCloseable {
                     float opacity = terrain[i] >= 0 ? 0.48f : base == 0xff10263d ? 0.25f : 0.71f;
                     base = ARGB.srgbLerp(opacity, base, color(40 * speed / maximum));
                 }
+                if (!contours) {
+                    pixels[i] = base;
+                    continue;
+                }
                 int region = blend(a.highway(), b.highway(), c.highway(), d.highway(), u, v) > 0.52 ? 1 : 0;
                 if (blend(a.lift(), b.lift(), c.lift(), d.lift(), u, v) > 0.018) region |= 2;
                 int edge = (x > 0 ? previous ^ region : 0) | (y > 0 ? above[x] ^ region : 0);
@@ -203,17 +233,14 @@ public final class WindMap implements AutoCloseable {
                 pixels[i] = base;
             }
         }
+        if (!flow) return;
         Graphics2D g = raster.createGraphics();
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             streamlines(g, grid, stride);
-            symbols(g, level);
         } finally {
             g.dispose();
         }
-        var image = texture.getPixels();
-        for (int i = 0; i < pixels.length; i++) image.setPixel(i % width, i / width, pixels[i]);
-        texture.upload();
     }
 
     private void streamlines(Graphics2D g, Wind[] grid, int stride) {
@@ -245,7 +272,6 @@ public final class WindMap implements AutoCloseable {
     }
 
     private void symbols(Graphics2D g, ClientLevel level) {
-        labels.clear();
         int columns = Math.max(1, width / 42), rows = Math.max(1, height / 35);
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < columns; col++) {

@@ -88,6 +88,12 @@ final class WeatherScreen extends Screen {
                 options.set(biome, storm, effect, new Style(!current.enabled(), current.density(), current.size()));
                 rebuildWidgets();
             });
+            toggle.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(switch (effect) {
+                case RAIN -> "Angle drops downwind. Off restores vanilla rain.";
+                case SNOW -> "Gently rotating snowflakes. Off restores vanilla snow.";
+                case SAND -> "Windblown grains in dry biomes during this weather.";
+                case SHRUB -> "Small shrubs rolling across dry ground.";
+            })));
             slider(effect, toggle, true, 96, y, col);
             slider(effect, toggle, false, 100 + col, y, col);
         }
@@ -119,6 +125,9 @@ final class WeatherScreen extends Screen {
             }
         };
         slider.active = s.enabled();
+        slider.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(density
+            ? "How much appears during this weather. Use 0% to hide the effect."
+            : effect == Effect.RAIN ? "Width of falling rain streaks." : "Size of each particle.")));
         addRenderableWidget(slider);
     }
 

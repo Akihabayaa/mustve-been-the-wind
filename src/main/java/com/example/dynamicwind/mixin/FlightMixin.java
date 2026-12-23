@@ -1,5 +1,6 @@
 package com.example.dynamicwind.mixin;
 
+import com.example.dynamicwind.GameplayWind;
 import com.example.dynamicwind.Wind;
 import com.example.dynamicwind.WindField;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -14,10 +15,13 @@ abstract class FlightMixin {
     @ModifyReturnValue(method = "updateFallFlyingMovement", at = @At("RETURN"))
     private Vec3 wind$glide(Vec3 velocity) {
         if (!((Object) this instanceof Player player)) return velocity;
+        boolean flight = GameplayWind.flight();
+        boolean uplift = GameplayWind.uplift();
+        if (!flight && !uplift) return velocity;
         Wind wind = WindField.at(player, 0);
         if (wind == Wind.CALM) return velocity;
-        double factor = wind.speedFactor(velocity.x, velocity.z);
-        double lift = wind.glideLift(velocity.x, velocity.y, velocity.z);
+        double factor = flight ? wind.speedFactor(velocity.x, velocity.z) : 1;
+        double lift = uplift ? wind.glideLift(velocity.x, velocity.y, velocity.z) : 0;
         return new Vec3(velocity.x * factor, velocity.y + lift, velocity.z * factor);
     }
 }

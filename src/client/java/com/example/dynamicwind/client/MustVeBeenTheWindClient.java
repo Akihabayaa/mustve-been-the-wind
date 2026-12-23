@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 public class MustVeBeenTheWindClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		WindPolicyClient.init();
 		var category = KeyMapping.Category.register(MustVeBeenTheWind.id("wind"));
 		var menu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.mustve-been-the-wind.settings", InputConstants.KEY_K, category));
