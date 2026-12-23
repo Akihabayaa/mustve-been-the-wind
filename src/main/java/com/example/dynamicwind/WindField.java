@@ -7,7 +7,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 import static com.example.dynamicwind.GameplayWind.enabled;
 import static com.example.dynamicwind.WindRule.*;
@@ -43,10 +42,21 @@ public final class WindField {
     }
 
     private static Wind at(Level level, BlockPos pos, double x, double y, double z, float partialTick) {
-        if (level.dimension() != Level.OVERWORLD || !level.canSeeSky(pos)) {
-            return Wind.CALM;
+        if (level.dimension() != Level.OVERWORLD || pos.getY() < level.getMinY()) return Wind.CALM;
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) return Wind.CALM;
+        int disabled = GameplayWind.disabledMask();
+        if ((disabled & STRUCTURE_MASK) == STRUCTURE_MASK) {
+            return level.canSeeSky(pos) ? sample(level, pos, x, y, z, partialTick) : Wind.CALM;
         }
-        return sample(level, pos, x, y, z, partialTick);
+        // A glass ceiling lets skylight through but still blocks the wind.
+        boolean sky = chunk.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING)
+            ? chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() & 15, pos.getZ() & 15) <= pos.getY()
+            : level.canSeeSky(pos);
+        if (!sky && !OPENINGS.enabled(disabled) && !TUNNELS.enabled(disabled)) return Wind.CALM;
+        Wind incident = sample(level, pos, x, y, z, partialTick);
+        if (incident == Wind.CALM || pos.getY() > level.getMaxY()) return incident;
+        return StructureWind.apply(level, pos, incident, level.getGameTime(), sky, disabled);
     }
 
     private static Wind sample(Level level, BlockPos pos, double x, double y, double z, float offset) {
@@ -83,8 +93,8 @@ public final class WindField {
     // chunks, including at the edge of the forecast or server simulation distance.
     private static Holder<Biome> surfaceBiome(Level level, BlockPos pos) {
         int x = pos.getX(), z = pos.getZ();
-        var chunk = level.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
-        if (chunk == null) return null;
+        var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+        if (chunk == null || !chunk.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING)) return null;
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
         return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
     }

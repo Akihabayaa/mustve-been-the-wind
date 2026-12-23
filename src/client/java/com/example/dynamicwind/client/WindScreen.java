@@ -82,7 +82,11 @@ public final class WindScreen extends Screen {
                     "Adds drift to arrows, tridents and thrown items in open air.").active = edit;
                 toggle("Wind-driven fire", GameplayWind::fire, () -> GameplayWind.setFire(!GameplayWind.fire()),
                     "Fire may spread up to three blocks downwind. Flammable builds are at risk.").active = edit;
-                link("Natural wind", () -> new WindModelScreen(this), "Change terrain, weather and atmospheric effects.").active = edit;
+                int y = next(), half = (span - 4) / 2;
+                link("Natural wind", () -> new WindModelScreen(this), "Change terrain, weather and atmospheric effects.",
+                    x, y, half).active = edit;
+                link("Structures", () -> new WindModelScreen(this, true), "Change shelter, drafts and local airflow around blocks.",
+                    x + half + 4, y, half).active = edit;
             }
             case BLOCKS -> {
                 amount("Hanging lanterns", s.lantern, v -> s.lantern = v, "Hanging lanterns pivot from their chain in strong wind.");
@@ -123,7 +127,7 @@ public final class WindScreen extends Screen {
             }
             case TEST -> {
                 link("Wind controls", () -> new WindControls(this), "Choose a wind mode, speed and compass heading in a private world.");
-                toggle("Air block arrows", () -> s.arrows, () -> s.arrows = !s.arrows, "Draw colored wind vectors in exposed air blocks.");
+                toggle("Air block arrows", () -> s.arrows, () -> s.arrows = !s.arrows, "Show local wind speed and direction in nearby air blocks.");
                 slider("Arrow radius", s.radius, 1, WindSettings.MAX_RADIUS, v -> s.radius = v, "Large radii draw more arrows and cost more to render.");
                 toggle("Local test cape", () -> s.testCape, () -> s.testCape = !s.testCape, "Preview a cape in third person. Remove your Elytra first.");
                 toggle("Wind readout", () -> s.hud, () -> s.hud = !s.hud, "See local flight and weather measurements.");
@@ -169,8 +173,12 @@ public final class WindScreen extends Screen {
     }
 
     private Button link(String label, Supplier<Screen> open, String hint) {
+        return link(label, open, hint, x, next(), span);
+    }
+
+    private Button link(String label, Supplier<Screen> open, String hint, int left, int y, int width) {
         var button = Button.builder(Component.literal(label + "  >"), b -> minecraft.gui.setScreen(open.get()))
-            .bounds(x, next(), span, 20).build();
+            .bounds(left, y, width, 20).build();
         button.setTooltip(Tooltip.create(Component.literal(hint)));
         return addRenderableWidget(button);
     }

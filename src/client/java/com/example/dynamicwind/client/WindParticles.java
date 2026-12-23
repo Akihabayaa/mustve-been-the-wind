@@ -48,7 +48,7 @@ public final class WindParticles {
         int slot = (int) (key ^ (key >>> 12) ^ (key >>> 38)) & 63;
         if (winds[slot] == null || cells[slot] != key) {
             cells[slot] = key;
-            winds[slot] = WindField.forecast(level, BlockPos.containing(x, y, z), 0);
+            winds[slot] = WindField.at(level, BlockPos.containing(x, y, z));
         }
         return winds[slot];
     }
@@ -56,7 +56,7 @@ public final class WindParticles {
     private static Wind outdoors(ClientLevel level, BlockPos pos) {
         // Leaves filter skylight. Permit a breeze just below the canopy.
         if (level.getBrightness(LightLayer.SKY, pos) < 9) return Wind.CALM;
-        return WindField.forecast(level, pos, 0);
+        return WindField.at(level, pos);
     }
 
     static void tick(Minecraft client) {

@@ -82,9 +82,17 @@ tasks.register('windChecks', JavaExec) {
 	mainClass = 'com.example.dynamicwind.WindChecks'
 }
 
+tasks.register('windSyncChecks', JavaExec) {
+	dependsOn testClasses
+	workingDir layout.buildDirectory.get().asFile
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.example.dynamicwind.WindSyncChecks'
+}
+
 test {
 	// WindChecks is a standalone Java program, run without a JUnit dependency.
 	dependsOn windChecks
+	dependsOn windSyncChecks
 	failOnNoDiscoveredTests = false
 }
 

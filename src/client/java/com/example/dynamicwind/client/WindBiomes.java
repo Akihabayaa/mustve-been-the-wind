@@ -139,7 +139,7 @@ public final class WindBiomes {
             : player.getY() + 1.4 + RANDOM.nextDouble() * 5;
         BlockPos at = BlockPos.containing(x, y, z);
         if (!chunk.getBlockState(at).isAir() || level.getBrightness(LightLayer.SKY, at) < 9) return;
-        Wind wind = WindField.forecast(level, at, 0);
+        Wind wind = WindField.at(level, at);
         double chance = Math.clamp((wind.speed() - (low ? 3 : 1)) / 42, 0, 0.42);
         if (RANDOM.nextDouble() >= chance * density / 100) return;
         client.particleEngine.add(new Drift(client, type, x + 0.5, y, z + 0.5, wind));

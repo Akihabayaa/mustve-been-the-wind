@@ -2,7 +2,9 @@ package com.example.dynamicwind;
 
 public final class WindChecks {
     public static void main(String[] args) {
+        StructureWindChecks.run();
         Wind east = Wind.forced(10, 90, false, false);
+        check(east.z() == 0 && Wind.forced(10, 180, false, false).x() == 0, "exact axial wind");
         Wind thermal = Wind.forced(40, 90, false, true);
         check(thermal.glideLift(0, -0.02, 0) == 0 && thermal.glideLift(0.15, 0, 0.2) == 0, "no hovering");
         double full = thermal.glideLift(1, 0, 0);

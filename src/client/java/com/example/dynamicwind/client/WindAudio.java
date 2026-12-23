@@ -45,10 +45,12 @@ final class WindAudio {
         float altitude = Math.clamp((surface - level.getSeaLevel() - 34) / 64f, 0f, 1f);
         float mountain = biome.is(BiomeTags.IS_MOUNTAIN) ? 1f : altitude;
         float proximity = Math.clamp(1f - (pos.getY() - surface) / 48f, 0f, 1f);
-        // Probe the outside wind even under a roof. A leafy tree should not sound like a house.
-        double speed = WindField.forecast(level, pos, 0).speed();
+        double speed = WindField.at(level, pos).speed();
         int roof = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
-        float cover = roof > player.getEyeY() ? gain(settings.indoorVolume) : 1f;
+        // A closed room still hears muffled weather through its walls.
+        boolean inside = roof > player.getEyeY();
+        if (inside) speed = Math.max(speed, WindField.forecast(level, pos, 0).speed() * 0.5);
+        float cover = inside ? gain(settings.indoorVolume) : 1f;
         float master = gain(settings.ambientVolume) * cover * (player.isUnderWater() ? 0.12f : 1f);
         float gust = Math.clamp((float) speed / 20f, 0f, 1f);
         float storm = Math.clamp(level.getThunderLevel(1) + 0.32f * level.getRainLevel(1), 0f, 1f);

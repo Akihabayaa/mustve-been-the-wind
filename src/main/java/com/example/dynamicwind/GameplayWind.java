@@ -22,8 +22,7 @@ import java.util.Set;
 
 /** Server-owned gameplay preferences. The integrated server shares its config with the local UI. */
 public final class GameplayWind {
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir()
-        .resolve("mustve-been-the-wind-gameplay.json");
+    private static Path file;
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private record Settings(boolean projectiles, boolean fire, boolean items, Boolean flight, Boolean uplift,
                             Set<WindRule> disabled) {
@@ -31,14 +30,15 @@ public final class GameplayWind {
             disabled = disabled == null ? Set.of() : Set.copyOf(disabled);
         }
     }
-    private static volatile Settings settings = load();
+    private static final Settings DEFAULTS = new Settings(false, false, false, true, true, Set.of());
+    private static volatile Policy local = policy(DEFAULTS);
     private static volatile Policy remote;
 
     /** Read-only play payload. Only clients advertising this channel receive it. */
     public record Policy(boolean projectiles, boolean fire, boolean items, boolean flight, boolean uplift, int disabled)
             implements CustomPacketPayload {
         public static final Type<Policy> TYPE = new Type<>(MustVeBeenTheWind.id("gameplay_policy"));
-        private static final StreamCodec<RegistryFriendlyByteBuf, Policy> CODEC = StreamCodec.composite(
+        static final StreamCodec<RegistryFriendlyByteBuf, Policy> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, Policy::projectiles, ByteBufCodecs.BOOL, Policy::fire,
             ByteBufCodecs.BOOL, Policy::items, ByteBufCodecs.BOOL, Policy::flight,
             ByteBufCodecs.BOOL, Policy::uplift, ByteBufCodecs.INT, Policy::disabled, Policy::new);
@@ -47,13 +47,12 @@ public final class GameplayWind {
     }
 
     public static void init() {
+        loadConfig(FabricLoader.getInstance().getConfigDir().resolve("mustve-been-the-wind-gameplay.json"));
         PayloadTypeRegistry.clientboundPlay().register(Policy.TYPE, Policy.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (!ServerPlayNetworking.canSend(handler, Policy.TYPE)) return;
             boolean optional = server.isDedicatedServer() || !server.isPublished();
-            Settings local = settings;
-            ServerPlayNetworking.send(handler.player, new Policy(optional && local.projectiles(),
-                optional && local.fire(), optional && local.items(), local.flight(), local.uplift(), WindRule.mask(local.disabled())));
+            ServerPlayNetworking.send(handler.player, serverPolicy(optional));
         });
     }
 
@@ -63,15 +62,30 @@ public final class GameplayWind {
 
     private GameplayWind() {}
 
+    static Policy serverPolicy(boolean optional) {
+        Policy p = local;
+        return optional ? p : new Policy(false, false, false, p.flight(), p.uplift(), p.disabled());
+    }
+
+    // Compile JSON rule names into the wire format once, outside the sampling path.
+    private static Policy policy(Settings value) {
+        return new Policy(value.projectiles(), value.fire(), value.items(), value.flight(), value.uplift(),
+            WindRule.mask(value.disabled()));
+    }
+
+    static void loadConfig(Path path) {
+        file = path;
+        local = policy(load());
+    }
+
     private static Settings load() {
-        var defaults = new Settings(false, false, false, true, true, Set.of());
-        if (!Files.exists(FILE)) {
-            save(defaults);
-            return defaults;
+        if (!Files.exists(file)) {
+            save(DEFAULTS);
+            return DEFAULTS;
         }
-        try (var reader = Files.newBufferedReader(FILE)) {
+        try (var reader = Files.newBufferedReader(file)) {
             var loaded = JSON.fromJson(reader, Settings.class);
-            if (loaded == null) return defaults;
+            if (loaded == null) return DEFAULTS;
             // Older configs omit both Elytra switches. Preserve their original enabled behavior.
             if (loaded.flight() == null || loaded.uplift() == null) {
                 var upgraded = new Settings(loaded.projectiles(), loaded.fire(), loaded.items(),
@@ -82,67 +96,65 @@ public final class GameplayWind {
             return loaded;
         } catch (IOException | JsonParseException ex) {
             MustVeBeenTheWind.LOGGER.warn("Could not read gameplay wind preferences", ex);
-            return defaults;
+            return DEFAULTS;
         }
     }
 
     private static void save(Settings value) {
         try {
-            Files.createDirectories(FILE.getParent());
-            Files.writeString(FILE, JSON.toJson(value));
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, JSON.toJson(value));
         } catch (IOException ex) {
             MustVeBeenTheWind.LOGGER.warn("Could not save gameplay wind preferences", ex);
         }
     }
 
-    public static boolean projectiles() { Policy p = remote; return p == null ? settings.projectiles() : p.projectiles(); }
-    public static boolean fire() { Policy p = remote; return p == null ? settings.fire() : p.fire(); }
-    public static boolean items() { Policy p = remote; return p == null ? settings.items() : p.items(); }
-    public static boolean flight() { Policy p = remote; return p == null ? settings.flight() : p.flight(); }
-    public static boolean uplift() { Policy p = remote; return p == null ? settings.uplift() : p.uplift(); }
+    private static Policy effective() {
+        Policy p = remote;
+        return p == null ? local : p;
+    }
+
+    private static void update(Policy next) {
+        if (remote != null) return;
+        local = next;
+        var disabled = EnumSet.noneOf(WindRule.class);
+        for (var rule : WindRule.values()) if (!rule.enabled(next.disabled())) disabled.add(rule);
+        save(new Settings(next.projectiles(), next.fire(), next.items(), next.flight(), next.uplift(), disabled));
+    }
+
+    public static boolean projectiles() { return effective().projectiles(); }
+    public static boolean fire() { return effective().fire(); }
+    public static boolean items() { return effective().items(); }
+    public static boolean flight() { return effective().flight(); }
+    public static boolean uplift() { return effective().uplift(); }
+    public static int disabledMask() { return effective().disabled(); }
 
     public static void setProjectiles(boolean value) {
-        if (remote != null) return;
-        settings = new Settings(value, fire(), items(), flight(), uplift(), settings.disabled());
-        save(settings);
+        update(new Policy(value, fire(), items(), flight(), uplift(), disabledMask()));
     }
 
     public static void setFire(boolean value) {
-        if (remote != null) return;
-        settings = new Settings(projectiles(), value, items(), flight(), uplift(), settings.disabled());
-        save(settings);
+        update(new Policy(projectiles(), value, items(), flight(), uplift(), disabledMask()));
     }
 
     public static void setItems(boolean value) {
-        if (remote != null) return;
-        settings = new Settings(projectiles(), fire(), value, flight(), uplift(), settings.disabled());
-        save(settings);
+        update(new Policy(projectiles(), fire(), value, flight(), uplift(), disabledMask()));
     }
 
     public static void setFlight(boolean value) {
-        if (remote != null) return;
-        settings = new Settings(projectiles(), fire(), items(), value, uplift(), settings.disabled());
-        save(settings);
+        update(new Policy(projectiles(), fire(), items(), value, uplift(), disabledMask()));
     }
 
     public static void setUplift(boolean value) {
-        if (remote != null) return;
-        settings = new Settings(projectiles(), fire(), items(), flight(), value, settings.disabled());
-        save(settings);
+        update(new Policy(projectiles(), fire(), items(), flight(), value, disabledMask()));
     }
 
     public static boolean enabled(WindRule rule) {
-        Policy p = remote;
-        return p == null ? !settings.disabled().contains(rule) : (p.disabled() & (1 << rule.ordinal())) == 0;
+        return rule.enabled(disabledMask());
     }
 
     public static void toggle(WindRule rule) {
-        if (remote != null) return;
-        var disabled = EnumSet.noneOf(WindRule.class);
-        disabled.addAll(settings.disabled());
-        if (!disabled.remove(rule)) disabled.add(rule);
-        settings = new Settings(projectiles(), fire(), items(), flight(), uplift(), disabled);
-        save(settings);
+        update(new Policy(projectiles(), fire(), items(), flight(), uplift(), disabledMask() ^ (1 << rule.ordinal())));
     }
 
     public static boolean allowed(ServerLevel level) {

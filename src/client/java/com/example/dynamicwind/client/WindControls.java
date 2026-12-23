@@ -39,7 +39,7 @@ final class WindControls extends Screen {
             .bounds(x, y, width, 20).build());
         String note = switch (text) {
             case "Natural" -> "Restore the changing wind field.";
-            case "Steady" -> "Lock wind speed and direction until you leave the world.";
+            case "Steady" -> "Lock the incoming wind until you leave the world. Nearby structures can still redirect or slow it.";
             case "Highway" -> "Test flying along a fast air route.";
             case "Updraft" -> "Test maximum rising air. A moving Elytra is required.";
             case "Tailwind" -> "Point wind in the direction you are facing.";
@@ -96,7 +96,7 @@ final class WindControls extends Screen {
             };
             slider.active = enabled && mode != 0;
             slider.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(direction
-                ? "Direction of travel. North is 0 degrees and east is 90." : "Test wind speed in blocks per second.")));
+                ? "Direction of travel. North is 0 degrees and east is 90." : "Incoming speed in blocks per second before local shelter and channeling.")));
             addRenderableWidget(slider);
         }
         if (enabled && mode != 0) {

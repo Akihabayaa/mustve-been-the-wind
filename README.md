@@ -26,7 +26,7 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 
 ![Wind moving a hanging sign and lantern above a field](docs/field.png)
 
-Flight and capes use biome exposure and sky visibility. For performance, plants and lanterns share one wind sample near the camera. Plants can move under cover. Lanterns need skylight. Natural wind turns smoothly and the wave phase follows a local origin, so moving far from spawn does not speed up the animation. Hanging signs use the block entity renderer, so distant signs may disappear sooner than ordinary blocks.
+Flight, capes, banners, hanging signs and smoke use local airflow. For performance, plants and lanterns share one regional wind sample near the camera. Plants can move under cover. Lanterns need skylight. Natural wind turns smoothly and the wave phase follows a local origin, so moving far from spawn does not speed up the animation. Hanging signs use the block entity renderer, so distant signs may disappear sooner than ordinary blocks.
 
 ## Rain, snow and sandstorms
 
@@ -87,7 +87,22 @@ The model uses Z = 0 as the equator. Negative Z is north. Tropical easterlies, m
 
 Wind highways and thermals use moving, smoothly varying noise at several scales. The older layout placed lanes about 96 blocks apart and thermals in 112-block cells, which made the forecast visibly repetitive. The map still samples arrows at regular intervals for readability. A forced steady wind deliberately produces matching readings across the map.
 
-Temperature in °C and sea-level pressure in hPa are gameplay estimates. The heightmap model cannot resolve tunnels, overhangs or individual gaps below the canopy.
+Temperature in °C and sea-level pressure in hPa are gameplay estimates.
+
+### Wind around buildings
+
+Open **K → Gameplay → Structures** in a private world. All six effects start enabled. Try **Steady** wind at 20 blocks/s toward east (90°) and use **J** or air block arrows to compare locations. The test speed sets the incoming wind. The map shows exposed wind while the HUD includes local obstacles.
+
+| Switch | What to look for |
+| --- | --- |
+| Wind shadows | Stand east of a wall. The wind gradually recovers with distance. |
+| Narrow passages | Wind speeds up between nearby parallel walls along the passage. |
+| Indoor drafts | Open a west-facing door or remove a window pane. A second opening on the opposite wall strengthens the draft. |
+| Courtyard shelter | Surround an open yard with walls on four sides to reduce airflow. |
+| Tunnel flow | A long narrow tunnel with daylight at both ends directs wind along its axis. |
+| Wake vortices | Look for small rotating currents in the lee of obstacles. |
+
+The model samples only loaded blocks. Outdoor probes extend up to 10 blocks. Under a roof, four straight probes check for daylight up to 28 blocks away at sample height and one block above. Tunnels need two opposite visible exits, at least 12 blocks between them and a length of at least three times their width. Bends, very long tunnels and rooms away from the opening can stay calm. Geometry is cached for up to four ticks (0.2 s at 20 TPS), with 8,192 slots per sampling thread. Disabling all six switches restores the old sky check.
 
 ## Wind tools
 
@@ -144,7 +159,7 @@ On a dedicated server, the administrator can edit `config/mustve-been-the-wind-g
 }
 ```
 
-The server sends its rules to compatible clients on join. To turn off individual features, put their names in `disabled`. Supported values are `WEATHER`, `GUSTS`, `HIGHWAYS`, `THERMALS`, `BIOMES`, `ALTITUDE`, `TERRAIN`, `COASTS`, `TEMPERATURE`, `PRESSURE`, `CORIOLIS` and `BELTS`.
+The server sends its rules to compatible clients on join. Use matching versions on both sides. To turn off individual features, put their names in `disabled`. Natural wind accepts `WEATHER`, `GUSTS`, `HIGHWAYS`, `THERMALS`, `BIOMES`, `ALTITUDE`, `TERRAIN`, `COASTS`, `TEMPERATURE`, `PRESSURE`, `CORIOLIS` and `BELTS`. Structure options are `SHELTER`, `PASSAGES`, `OPENINGS`, `COURTYARDS`, `TUNNELS` and `VORTICES`. Each side samples its own loaded blocks. Chunk boundaries, tick differences and recent edits can temporarily produce different readings.
 
 ## Installation
 
@@ -176,6 +191,36 @@ Strengths range from 0 to 2 with 1 as the default. Apply the same displacement t
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.8.1.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs physics checks and exercises the production multiplayer policy codec, LAN restrictions, remote overrides and disconnect handling. It writes the playable JAR to `build/libs/mustve-been-the-wind-1.9.0.jar`.
+
+### Wind API for Fabric mods
+
+Add the JAR to your compile classpath and declare a Fabric dependency on `mustve-been-the-wind` version `>=1.9.0`. Call the read-only API on the thread that owns the level. Use the server for gameplay decisions.
+
+```java
+import com.example.dynamicwind.api.WindApi;
+
+// Inside a tick callback with a Level and BlockPos
+var wind = WindApi.local(level, pos);
+double speed = wind.speed();       // horizontal blocks/s
+double bearing = wind.bearing();   // toward, clockwise from north
+var exposed = WindApi.forecast(level, pos, 30); // seconds ahead
+```
+
+Immutable samples also provide `east()` and `south()` in blocks/s, `lift()` in blocks/s² before glide scaling, and `highway()` from 0 to 1. Both calls return calm outside the Overworld. Unloaded columns return calm locally and neutral terrain for forecasts. Forecasts hold weather constant and skip structure probes.
+
+### Integration test and profiling
+
+With default gameplay settings, run `./gradlew --no-configuration-cache -I gradle/windIntegration.gradle runClient`. This opens a temporary Fabric test world, checks the join packet and compares client and integrated-server samples. The log reports median and 95th percentile times for 256 queries across a 16 × 16 grid. The cold run clears the geometry cache before each batch. The warm run reuses the same grid within a tick. These timings exclude rendering and world ticking. Use the regular build command without the init script for distribution.
+
+In one 1.9.0 development run on Minecraft 26.3 with Java 25, 101 batches after 150 warmup batches gave the following timings. Hardware, world geometry and other mods will affect results.
+
+| 256 samples | Median | 95th percentile |
+| --- | ---: | ---: |
+| Regional forecast | 0.269 ms | 0.293 ms |
+| Local, cold cache | 0.531 ms | 0.590 ms |
+| Local, warm cache | 0.307 ms | 0.389 ms |
+
+With steady eastward wind of 20 blocks/s, the integrated server and client both measured 0 behind glass, 8.57 through the window, 0 after fitting a pane, 25.14 in an open passage and 22.8 in the covered tunnel. Dedicated server and LAN policy checks ran in process. A separate remote client was not part of this test.
 
 Licensed under CC0-1.0.

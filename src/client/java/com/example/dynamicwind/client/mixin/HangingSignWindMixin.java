@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.blockentity.state.SignRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.CeilingHangingSignBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -58,9 +57,8 @@ abstract class HangingSignWindMixin {
     private static Quaternionf wind$rotation(ClientLevel level, BlockPos pos, BlockState block, float partialTick) {
         Quaternionf result = new Quaternionf();
         double gain = WindSettings.signSwing();
-        // The beam above a ceiling sign blocks direct sky even outdoors.
-        if (gain <= 0 || level.getBrightness(LightLayer.SKY, pos) < 10 || !block.getFluidState().isEmpty()) return result;
-        Wind wind = WindField.forecast(level, pos, 0);
+        if (gain <= 0 || !block.getFluidState().isEmpty()) return result;
+        Wind wind = WindField.at(level, pos);
         double gust = Math.clamp((wind.speed() - 6) / 17, 0, 1);
         if (gust == 0) return result;
         double yaw = Math.toRadians(block.getBlock() instanceof WallHangingSignBlock

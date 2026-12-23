@@ -1,0 +1,19 @@
+// Opt-in only. Run with --no-configuration-cache -I gradle/windIntegration.gradle runClient.
+allprojects {
+    afterEvaluate {
+        sourceSets.client.java.srcDir("src/gametest/java")
+        processResources {
+            outputs.upToDateWhen { false }
+            doLast {
+                def json = new File(destinationDir, "fabric.mod.json")
+                def metadata = new groovy.json.JsonSlurper().parse(json)
+                metadata.entrypoints['fabric-client-gametest'] = ['com.example.dynamicwind.client.WindIntegration']
+                json.text = groovy.json.JsonOutput.toJson(metadata)
+            }
+        }
+        runClient {
+            systemProperty 'fabric.client.gametest.testModResourcesPath', file('build/integration/resources').absolutePath
+            systemProperty 'fabric.client.gametest', 'true'
+        }
+    }
+}

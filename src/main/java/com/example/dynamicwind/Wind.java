@@ -15,7 +15,10 @@ public record Wind(double x, double z, double lift, double highway) {
     public static Wind forced(int speed, int bearing, boolean highway, boolean updraft) {
         double radians = Math.toRadians(bearing);
         if (speed == 0 && !updraft) return CALM;
-        return new Wind(Math.sin(radians) * speed / 10, -Math.cos(radians) * speed / 10,
+        // Keep cardinal flow exactly axial so an orthogonal wall cannot seed a wake.
+        double east = bearing % 180 == 0 ? 0 : Math.sin(radians) * speed / 10;
+        double south = (bearing - 90) % 180 == 0 ? 0 : -Math.cos(radians) * speed / 10;
+        return new Wind(east, south,
             updraft ? 0.048 : 0, highway ? 1 : 0);
     }
 
