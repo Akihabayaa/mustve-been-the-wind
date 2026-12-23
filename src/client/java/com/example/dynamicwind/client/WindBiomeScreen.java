@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
 
-public final class WindBiomeScreen extends Screen {
+public final class WindBiomeScreen extends PlatformScreen {
     private final Screen parent;
 
     public WindBiomeScreen(Screen parent) {
@@ -73,8 +73,8 @@ public final class WindBiomeScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+    void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+        drawWidgets(draw, mouseX, mouseY, delta);
         draw.centeredText(font, title, width / 2, height / 2 - 89, 0xff89ede5);
         draw.centeredText(font, "Smoke rises first, then", width / 2 + 4 + column() / 2, height / 2 - 30, 0xffcfebff);
         draw.centeredText(font, "follows the local wind.", width / 2 + 4 + column() / 2, height / 2 - 17, 0xffcfebff);

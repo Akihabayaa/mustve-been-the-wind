@@ -2,7 +2,7 @@
 
 # Must've Been the Wind
 
-A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elytra, find rising air along mountain slopes and plan a route on a live wind map. Wind also moves leaves, smoke, crops, banners and capes across the Overworld.
+A Fabric mod for **Minecraft Java Edition 26.3, 26.4 and 26.4.1**. Ride a tailwind with your Elytra, find rising air along mountain slopes and plan a route on a live wind map. Wind also moves leaves, smoke, crops, banners and capes across the Overworld.
 
 | Key | Action |
 | --- | --- |
@@ -163,7 +163,13 @@ The server sends its rules to compatible clients on join. Use matching versions 
 
 ## Installation
 
-Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26.3 (built with 0.170.0+26.3). Put Fabric API and the mod JAR in the mods folder. For multiplayer, install both on the client and server and check the server's movement rules.
+Use Java 25 and Fabric Loader 0.20.1 or later. Download **one** mod JAR matching your exact Minecraft version from [GitHub Releases](https://github.com/Akihabayaa/mustve-been-the-wind/releases/latest). Put it and the matching Fabric API in your mods folder. Remove older copies of the wind mod. For multiplayer, install matching builds on the client and server.
+
+| Minecraft | Mod JAR | Fabric API used for the build | Optional Mod Menu used for testing |
+| --- | --- | --- | --- |
+| 26.3 | `mustve-been-the-wind-mc26.3-1.9.1.jar` | 0.170.0+26.3 | 21.0.0 |
+| 26.4 | `mustve-been-the-wind-mc26.4-1.9.1.jar` | 0.169.4+26.4 | 22.0.0-rc.3 |
+| 26.4.1 | `mustve-been-the-wind-mc26.4.1-1.9.1.jar` | 0.170.1+26.4.1 | 22.0.0-rc.3 |
 
 ### Sodium and Iris
 
@@ -191,7 +197,7 @@ Strengths range from 0 to 2 with 1 as the default. Apply the same displacement t
 
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs physics checks and exercises the production multiplayer policy codec, LAN restrictions, remote overrides and disconnect handling. It writes the playable JAR to `build/libs/mustve-been-the-wind-1.9.0.jar`.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`) for the default 26.3 target. Pass `"-Pminecraft_version=26.4"` or `"-Pminecraft_version=26.4.1"` to any build or integration command to select another target. The build runs physics checks and exercises the production multiplayer policy codec, LAN restrictions, remote overrides and disconnect handling. It writes version-specific JARs to `build/libs/`. GitHub Actions builds each target separately.
 
 ### Wind API for Fabric mods
 

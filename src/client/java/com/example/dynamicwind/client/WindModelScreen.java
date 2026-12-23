@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-final class WindModelScreen extends Screen {
+final class WindModelScreen extends PlatformScreen {
     private final Screen parent;
     private final boolean structures;
     private int index;
@@ -71,8 +71,8 @@ final class WindModelScreen extends Screen {
         option(WindRule.BELTS, "Wind belts", "Prevailing easterlies and westerlies vary with latitude.");
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+    @Override void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+        drawWidgets(draw, mouseX, mouseY, delta);
         draw.centeredText(font, title, width / 2, height / 2 - 104, 0xff89ede5);
         draw.centeredText(font, "These rules apply across private worlds.", width / 2, height / 2 - 89, 0xffcfebff);
         draw.centeredText(font, structures ? "Structures also affect manual wind." : "Manual wind overrides natural wind.",

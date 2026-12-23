@@ -8,6 +8,10 @@ on: [pull_request, push]
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.3', '26.4', '26.4.1']
     runs-on: ubuntu-24.04
     steps:
       - name: checkout repository
@@ -22,9 +26,9 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build
+        run: ./gradlew build -Pminecraft_version=${{ matrix.minecraft }}
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Artifacts
+          name: Wind-MC-${{ matrix.minecraft }}
           path: build/libs/

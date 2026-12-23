@@ -33,11 +33,13 @@ abstract class TerrainShaderMixin {
     private static String wind$bendPlants(String source, Identifier file) {
         boolean sodium = file.toString().equals("sodium:shaders/blocks/block_layer_opaque.vsh");
         if (!sodium && !file.toString().equals("minecraft:shaders/core/terrain.vsh")) return source;
+        boolean packed = !sodium && source.contains("vec3 pos = vertexData.position +");
+        String position = packed ? "vertexData.position" : "Position";
         String anchor = sodium ? "vec3 position = (_vert_position + translation) - u_CameraOffset;"
-            : "vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;";
+            : "vec3 pos = " + position + " + (ChunkPosition - CameraBlockPos) + CameraOffset;";
         if (!source.contains(anchor)) return source;
-        String color = sodium ? "_vert_color" : "Color";
-        String point = sodium ? "_vert_position + translation" : "Position + vec3(ChunkPosition - CameraBlockPos)";
+        String color = sodium ? "_vert_color" : packed ? "vertexData.color" : "Color";
+        String point = sodium ? "_vert_position + translation" : position + " + vec3(ChunkPosition - CameraBlockPos)";
         // Work in camera-relative block coordinates. WindOrigin restores the phases
         // of the fixed spatial terms without evaluating large world positions in GLSL.
         String code = """
@@ -72,6 +74,9 @@ abstract class TerrainShaderMixin {
             }
             #endif
             """.formatted(color, point, sodium ? "position" : "pos");
+        // Indigo 10 passes the vertex alpha through to the cutout test.
+        // Restore opacity once the wind marker has been read.
+        if (packed) code = code.replace("vec3 offsetWind =", "vertexData.color.a = 1.0;\nvec3 offsetWind =");
         return source.replace(anchor, anchor + "\n" + code);
     }
 }

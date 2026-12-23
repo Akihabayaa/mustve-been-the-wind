@@ -7,8 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -35,7 +33,7 @@ public final class WindMap implements AutoCloseable {
     private static final Color SHADOW = new Color(9, 28, 48, 212);
     private record Label(int x, int y, String speed) {}
     private final List<Label> labels = new ArrayList<>();
-    private DynamicTexture texture;
+    private MapTexture texture;
     private BufferedImage raster;
     private int width, height, forecast, maximum = 16;
     private double zoom;
@@ -67,8 +65,7 @@ public final class WindMap implements AutoCloseable {
             close();
             width = w;
             height = h;
-            texture = new DynamicTexture("Wind forecast", w, h, false);
-            client.getTextureManager().register(ID, texture);
+            texture = new MapTexture(ID, w, h);
             raster = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             terrain = new int[w * h];
         }
@@ -106,7 +103,7 @@ public final class WindMap implements AutoCloseable {
             windTime = time;
             paint(level);
         }
-        draw.blit(RenderPipelines.GUI_TEXTURED, ID, left, top, 0f, 0f, w, h, w, h);
+        texture.draw(draw, left, top, w, h);
         var player = client.player;
         int px = player == null ? -20 : w / 2 + (int) Math.round((player.getX() - center.getX()) / zoom);
         int py = player == null ? -20 : h / 2 + (int) Math.round((player.getZ() - center.getZ()) / zoom);
@@ -310,7 +307,7 @@ public final class WindMap implements AutoCloseable {
 
     @Override
     public void close() {
-        if (texture != null) Minecraft.getInstance().getTextureManager().release(ID);
+        if (texture != null) texture.close();
         texture = null;
         origin = null;
         raster = null;

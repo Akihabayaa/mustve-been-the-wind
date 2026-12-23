@@ -33,23 +33,37 @@ fabricApi {
 	}
 }
 
+def targets = [
+	'26.3':   ['0.170.0+26.3', '21.0.0'],
+	'26.4':   ['0.169.4+26.4', '22.0.0-rc.3'],
+	'26.4.1': ['0.170.1+26.4.1', '22.0.0-rc.3']
+]
+def game = project.minecraft_version
+if (!targets.containsKey(game)) throw new GradleException("Unsupported Minecraft target: $game")
+def (fabricApiVersion, modMenuVersion) = targets[game]
+base.archivesName = "${project.name}-mc${game}"
+def platform = game == '26.3' ? 'mc263' : 'mc264'
+sourceSets.main.java.srcDir("src/$platform/java")
+sourceSets.client.java.srcDir("src/$platform/client")
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	clientCompileOnly "com.terraformersmc:modmenu:21.0.0"
-	clientRuntimeOnly "com.terraformersmc:modmenu:21.0.0"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	clientCompileOnly "com.terraformersmc:modmenu:${modMenuVersion}"
+	clientRuntimeOnly "com.terraformersmc:modmenu:${modMenuVersion}"
 }
 
 processResources {
 	def version = project.version
 	inputs.property "version", version
+	inputs.property "game", game
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "minecraft_version": game
 	}
 }
 

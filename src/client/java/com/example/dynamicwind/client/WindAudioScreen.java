@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.function.IntConsumer;
 
-public final class WindAudioScreen extends Screen {
+public final class WindAudioScreen extends PlatformScreen {
     private final Screen parent;
 
     public WindAudioScreen(Screen parent) {
@@ -64,8 +64,8 @@ public final class WindAudioScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+    void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+        drawWidgets(draw, mouseX, mouseY, delta);
         int top = height / 2 - 105;
         draw.centeredText(font, title, width / 2, top + 3, 0xff89ede5);
         draw.centeredText(font, "Set any sound to 0% to mute it.", width / 2, top + 161, 0xffd0e3fa);

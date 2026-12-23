@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
-public final class WindScreen extends Screen {
+public final class WindScreen extends PlatformScreen {
     private enum Page {
         DISPLAY("Display", "Instruments and visual guides"),
         GAME("Gameplay", "Private worlds and server rules"),
@@ -184,12 +184,12 @@ public final class WindScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+    void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
         int left = x - side - 12;
         draw.fill(left - 5, top - 2, x + span + 5, top + 224, 0xd0111c2b);
         int selected = top + 23 + page.ordinal() * 22;
         draw.fill(left - 3, selected, left, selected + 20, 0xff70ead5);
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+        drawWidgets(draw, mouseX, mouseY, delta);
         draw.centeredText(font, title, width / 2, top + 6, 0xff89ede5);
         draw.centeredText(font, page.note, x + span / 2, top + 28, 0xffcfebff);
         String note = switch (page) {

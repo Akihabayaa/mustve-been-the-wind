@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Locale;
 
-public final class ForecastScreen extends Screen {
+public final class ForecastScreen extends PlatformScreen {
     private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     private static final int WHITE = 0xfff0f9ff, MUTED = 0xffabc3d9, MINT = 0xff74efda;
     private static final int LEFT = 7, TOP = 25;
@@ -124,8 +124,8 @@ public final class ForecastScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+    void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+        drawWidgets(draw, mouseX, mouseY, delta);
         var level = minecraft.level;
         var player = minecraft.player;
         if (level == null || player == null || level.dimension() != Level.OVERWORLD) {

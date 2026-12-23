@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-final class WeatherScreen extends Screen {
+final class WeatherScreen extends PlatformScreen {
     private final Screen parent;
     private final WeatherOptions options = WeatherOptions.current();
     private String biome = WeatherOptions.ALL;
@@ -137,8 +137,8 @@ final class WeatherScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(draw, mouseX, mouseY, delta);
+    void drawWind(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
+        drawWidgets(draw, mouseX, mouseY, delta);
         draw.centeredText(font, picking ? "Choose biome" : "Weather particles  /  " + (storm ? "Thunder" : "Rain"),
             width / 2, top + 5, 0xff89ede5);
         if (picking) return;

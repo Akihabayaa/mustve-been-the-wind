@@ -96,7 +96,7 @@ public final class WindField {
         var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
         if (chunk == null || !chunk.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING)) return null;
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
-        return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+        return PlatformBiome.at(chunk, x, y, z);
     }
 
     private static double exposure(Holder<Biome> biome) {

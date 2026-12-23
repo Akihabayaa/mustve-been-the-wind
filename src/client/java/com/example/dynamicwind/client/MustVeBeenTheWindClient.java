@@ -20,7 +20,7 @@ public class MustVeBeenTheWindClient implements ClientModInitializer {
 		var forecast = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.mustve-been-the-wind.forecast", InputConstants.KEY_M, category));
 		HudElementRegistry.addLast(MustVeBeenTheWind.id("wind_readout"),
-			(graphics, delta) -> WindDebug.hud(graphics));
+			WindDebug::hud);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			WindControls.checkSession(client);
 			while (forecast.consumeClick()) {

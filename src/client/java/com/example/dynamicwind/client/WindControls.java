@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-final class WindControls extends Screen {
+final class WindControls extends PlatformScreen {
     private static final String[] MODES = {"Natural", "Steady", "Highway", "Updraft"};
     private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     private static int mode, speed = 15, bearing = 90;
@@ -114,8 +114,8 @@ final class WindControls extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor draw, int x, int y, float delta) {
-        super.extractRenderState(draw, x, y, delta);
+    void drawWind(GuiGraphicsExtractor draw, int x, int y, float delta) {
+        drawWidgets(draw, x, y, delta);
         int top = height / 2 - 102;
         draw.centeredText(font, title, width / 2, top + 3, 0xff89ede5);
         draw.centeredText(font, "Test mode   /   " + MODES[mode], width / 2, top + 50, 0xffffce58);

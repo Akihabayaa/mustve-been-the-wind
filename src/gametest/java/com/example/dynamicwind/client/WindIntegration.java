@@ -94,6 +94,44 @@ public final class WindIntegration implements FabricClientGameTest {
             } catch (ReflectiveOperationException ex) {
                 throw new AssertionError(ex);
             }
+            context.setScreen(() -> new WindScreen(null));
+            context.waitTicks(4);
+            context.setScreen(() -> new ForecastScreen(null));
+            context.waitTicks(12);
+            context.takeScreenshot("wind-map");
+            context.setScreen(() -> null);
+            context.waitTicks(3);
+            var field = server.submit(() -> {
+                var pl = server.overworld().players().getFirst();
+                var src = server.createCommandSourceStack().withPosition(pl.position());
+                for (String command : new String[]{"time set noon", "fill ~-3 ~-1 ~2 ~2 ~-1 ~5 farmland[moisture=7]",
+                        "fill ~-3 ~ ~2 ~2 ~ ~5 wheat[age=7]", "fill ~-3 ~ ~4 ~2 ~ ~4 short_grass"}) {
+                    server.getCommands().performPrefixedCommand(src, command);
+                }
+            });
+            context.waitFor(mc -> field.isDone());
+            field.join();
+            WindField.setOverride(Wind.forced(32, 90, false, false));
+            boolean arrows = context.computeOnClient(mc -> WindSettings.INSTANCE.arrows);
+            try {
+                context.runOnClient(mc -> {
+                    WindSettings.INSTANCE.arrows = false;
+                    mc.player.setYRot(0);
+                    mc.player.setXRot(15);
+                });
+                context.waitFor(mc -> mc.level.getBlockState(mc.player.blockPosition().south(3)).is(Blocks.WHEAT));
+                context.waitTicks(120);
+                context.runOnClient(mc -> {
+                    if (!mc.level.getBlockState(mc.player.blockPosition().south(3)).is(Blocks.WHEAT)) {
+                        throw new AssertionError("Wheat missing from the test field");
+                    }
+                });
+                context.takeScreenshot("wind-wheat-a");
+                context.waitTicks(12);
+                context.takeScreenshot("wind-wheat-b");
+            } finally {
+                context.runOnClient(mc -> WindSettings.INSTANCE.arrows = arrows);
+            }
         } finally {
             WindField.setOverride(null);
             ClientPlayNetworking.unregisterGlobalReceiver(type.id());

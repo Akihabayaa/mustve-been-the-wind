@@ -52,6 +52,11 @@ final class WindDebug {
         }
     }
 
+    // Fabric on 26.3 supplies the delta tracker as a second argument.
+    static void hud(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta) {
+        hud(graphics);
+    }
+
     static void hud(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
         Speedometer.draw(graphics, client);
