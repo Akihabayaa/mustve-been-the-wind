@@ -21,18 +21,18 @@ A Fabric mod for **Minecraft Java Edition 26.3**. Ride a tailwind with your Elyt
 - Oceans and mountains have stronger winds. Forests, jungles and taigas are calmer. Wind generally strengthens with altitude.
 - Watch a visible cape in third person to see the wind. Vanilla hides the cape when wearing an Elytra.
 - Watch waves move downwind through crops, grass and ferns. Plant roots stay fixed, and vines sway from their upper edges.
-- Hanging lanterns pivot from their chains in strong wind. Hanging signs swing with their text, and exposed cobwebs flex gently. These animations leave collision, lighting and plant growth unchanged.
+- Hanging lanterns pivot from their chains in strong wind. Hanging signs swing with their text. These animations leave collision, lighting and plant growth unchanged.
 - Placed banners tilt and flutter with exposed wind. Wall banners have limited travel toward the wall.
 
 ![Wind moving a hanging sign and lantern above a field](docs/field.png)
 
-Flight and capes use biome exposure and sky visibility. For performance, plants, webs and lanterns share one wind sample near the camera. Plants can move under cover. Cobwebs require open sky and lanterns need skylight. These animations use Fabric Indigo and the stock terrain shader. Replacement renderers or shader packs may affect them. Hanging signs use the block entity renderer, so distant signs may disappear sooner than ordinary blocks.
+Flight and capes use biome exposure and sky visibility. For performance, plants and lanterns share one wind sample near the camera. Plants can move under cover. Lanterns need skylight. Natural wind turns smoothly and the wave phase follows a local origin, so moving far from spawn does not speed up the animation. Hanging signs use the block entity renderer, so distant signs may disappear sooner than ordinary blocks.
 
 ## Rain, snow and sandstorms
 
 ![Sand grains blowing across the desert during thunder](docs/sandstorm.png)
 
-Open **K → Weather → Weather particles**. Choose **Rain** or **Thunder** and tune rain, snow, blowing sand and rolling shrubs independently. Density ranges from 0% to 250% and size from 25% to 200%. For rain, size controls streak width. The settings change visual effects without changing which type of weather the biome receives.
+Open **K → Weather**. Choose **Rain settings** or **Thunderstorm settings** and tune rain, snow, blowing sand and rolling shrubs independently. Density ranges from 0% to 250% and size from 25% to 200%. For rain, size controls streak width. The settings change visual effects without changing which type of weather the biome receives.
 
 Use **All biomes** for defaults, **Here** for your current biome or **Biome >** to pick any biome registered in the current world. Each changed row overrides its default for that biome and weather only. **Reset this page** clears that selection's overrides. The settings are local to your client.
 
@@ -61,10 +61,10 @@ Press **K** and hover over controls for help. Visual and audio settings are pers
 | --- | --- |
 | **Display** | Flight speed, local wind readout and separate switches for ground streaks, highway ribbons and updraft spirals. Flight speed measures 3D travel in blocks per second while gliding or flying in Creative. |
 | **Gameplay** | Elytra speed, lift, dropped items, projectile drift, fire spread and the natural wind model. See [gameplay rules](#optional-gameplay). |
-| **Blocks & cloth** | Swing strength for hanging lanterns and signs, web movement, banner flutter and capes. |
+| **Blocks & cloth** | Swing strength for hanging lanterns and signs, banner flutter and capes. |
 | **Vegetation** | Independent movement strength for crops, grass and ferns, vines and synchronized field waves. |
-| **Particles** | Tree leaf drift, flower petals, leaf swirls, beach swirls and dust devils. |
-| **Weather** | Rain, snow, blowing sand and shrubs by weather and biome. Adjust ambient biome particles and campfire smoke separately. |
+| **Particles** | Tree leaf drift, flower petals, leaf swirls, beach swirls, dust devils, ambient biome particles and campfire smoke. |
+| **Weather** | Rain, snow, blowing sand and shrubs by weather and biome. |
 | **Sound** | Tailwind volume, ambient master switch, mountain whistles, forest rustle, storm howl and indoor volume. |
 | **Forecast** | Open the map and toggle speed colors, flow lines, local readings and highway and updraft contours. |
 | **Testing** | Manual wind presets, air block arrows and radius, a test cape and local measurements. |
@@ -150,8 +150,32 @@ The server sends its rules to compatible clients on join. To turn off individual
 
 Use Java 25, Minecraft 26.3, Fabric Loader 0.20.1 or later and Fabric API for 26.3 (built with 0.170.0+26.3). Put Fabric API and the mod JAR in the mods folder. For multiplayer, install both on the client and server and check the server's movement rules.
 
+### Sodium and Iris
+
+Tested on Minecraft 26.3 with the built-in Fabric renderer, Sodium 0.9.4 alone, and Iris 1.12.3 with Sodium 0.9.3 and 0.9.4. The active pack test used a small test shader that reads the mod's wind uniforms.
+
+Both are optional. Fabric Indigo and Sodium animate crops, vines, grass, ferns and lanterns directly. With Iris installed and shaders off, the Sodium terrain animations remain available. An active shader pack supplies its own terrain program and can take over foliage and lantern animation. If your pack already waves plants, use its settings to adjust them.
+
+For shader authors, Iris can provide two optional per-frame uniforms. Declare them in the pack's terrain vertex program.
+
+```glsl
+uniform vec4 mbtwWind;   // east and south speed in blocks/s, wave phase at eye, lantern strength
+uniform vec4 mbtwPlants; // crops, vines, grass and field wave strength
+
+// Pass a camera-relative position in world axes and the pack's own tip weight.
+vec2 windBend(vec3 relativePos, float tip, float strength) {
+    float speed = length(mbtwWind.xy);
+    vec2 dir = mbtwWind.xy / max(speed, 0.001);
+    float wave = sin(mbtwWind.z - 0.42 * dot(relativePos.xz, dir));
+    return tip * strength * dir * min(1.4, speed * 0.085)
+        * (0.09 + 0.05 * mbtwPlants.w * wave);
+}
+```
+
+Strengths range from 0 to 2 with 1 as the default. Apply the same displacement to the pack's shadow pass where appropriate. Without the mod the uniforms default to zero.
+
 ## Development
 
-Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.8.0.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
+Run `./gradlew build` (Windows PowerShell `.\gradlew.bat build`). The build runs WindChecks and writes the playable JAR to `build/libs/mustve-been-the-wind-1.8.1.jar`. Use `./gradlew runClient` to try it in a development world with Mod Menu.
 
 Licensed under CC0-1.0.

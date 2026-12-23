@@ -1,6 +1,9 @@
 package com.example.dynamicwind.client;
 
 import com.example.dynamicwind.MustVeBeenTheWind;
+import com.example.dynamicwind.FieldMotion;
+import com.example.dynamicwind.WindField;
+import net.minecraft.client.Minecraft;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -20,22 +23,61 @@ public final class WindSettings {
     boolean hud;
     boolean mapFlow = true, mapReadings = true, mapContours = true, mapColors = true;
     boolean groundStreaks = true, highways = true, spirals = true;
-    int dustDevils = 100, cape = 100, banner = 100, lantern = 100, sign = 100, web = 100;
+    int dustDevils = 100, cape = 100, banner = 100, lantern = 100, sign = 100;
     int crops = 100, grass = 100, vines = 100, waves = 100;
     int flightVolume = 100;
-    private transient volatile com.example.dynamicwind.Wind air = com.example.dynamicwind.Wind.CALM;
+    private transient volatile FieldMotion motion;
 
-    void sampleTerrain(net.minecraft.client.Minecraft client) {
+    void sampleTerrain(Minecraft client) {
         var entity = client.getCameraEntity();
-        air = entity == null || client.level == null ? com.example.dynamicwind.Wind.CALM
-            : com.example.dynamicwind.WindField.forecast(client.level, entity.blockPosition(), 0);
+        if (entity == null || client.level == null) {
+            motion = null;
+            return;
+        }
+        if (client.isPaused()) return;
+        var pos = entity.blockPosition();
+        motion = FieldMotion.advance(motion, pos.getX(), pos.getZ(), client.level.getGameTime(),
+            WindField.forecast(client.level, pos, 0));
     }
 
     public void writeTerrain(com.mojang.blaze3d.buffers.Std140Builder data) {
-        var wind = air;
-        data.putVec2((float) wind.x(), (float) wind.z())
+        writeTerrain(data, false);
+    }
+
+    public void writeTerrain(com.mojang.blaze3d.buffers.Std140Builder data, boolean sodium) {
+        var client = Minecraft.getInstance();
+        var eye = client.gameRenderer.mainCamera().position();
+        int x = sodium ? (int) eye.x : (int) Math.floor(eye.x);
+        int y = sodium ? (int) eye.y : (int) Math.floor(eye.y);
+        int z = sodium ? (int) eye.z : (int) Math.floor(eye.z);
+        var frame = motion;
+        if (frame == null) frame = FieldMotion.CALM;
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double angle = frame.angle(partial);
+        double speed = frame.speed(partial);
+        data.putVec2((float) (Math.cos(angle) * speed), (float) (Math.sin(angle) * speed))
             .putVec4(strength(crops), strength(vines), strength(grass), strength(waves))
-            .putVec4(strength(lantern), strength(web), 0, 0);
+            .putVec4(strength(lantern), (float) frame.phaseAt(x, z, partial),
+                (float) ((frame.tick() % 24000 + partial) * Math.TAU / 24000), 0)
+            .putVec4((float) ((0.81 * x + 0.37 * z) % Math.TAU),
+                (float) ((0.13 * x + 0.17 * z) % Math.TAU),
+                (float) ((1.61 * x + 0.69 * y + 1.28 * z) % Math.TAU), 0);
+    }
+
+    // Iris packs work in camera-relative coordinates. Carry the phase to the exact eye position.
+    public org.joml.Vector4f packWind() {
+        var client = Minecraft.getInstance();
+        var eye = client.gameRenderer.mainCamera().position();
+        var frame = motion;
+        if (frame == null) frame = FieldMotion.CALM;
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double angle = frame.angle(partial), speed = frame.speed(partial) * 10;
+        return new org.joml.Vector4f((float) (Math.cos(angle) * speed), (float) (Math.sin(angle) * speed),
+            (float) frame.phaseAt(eye.x, eye.z, partial), strength(lantern));
+    }
+
+    public org.joml.Vector4f packPlants() {
+        return new org.joml.Vector4f(strength(crops), strength(vines), strength(grass), strength(waves));
     }
 
     private static float strength(int percent) { return Math.clamp(percent, 0, 200) / 100f; }

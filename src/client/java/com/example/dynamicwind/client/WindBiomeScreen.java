@@ -12,7 +12,7 @@ public final class WindBiomeScreen extends Screen {
     private final Screen parent;
 
     public WindBiomeScreen(Screen parent) {
-        super(Component.literal("Biome particles and weather"));
+        super(Component.literal("Biome particles and smoke"));
         this.parent = parent;
     }
 
@@ -62,9 +62,7 @@ public final class WindBiomeScreen extends Screen {
             })));
         }
         var settings = WindBiomes.SETTINGS;
-        addRenderableWidget(Button.builder(Component.literal("Weather particles..."), button ->
-            minecraft.gui.setScreen(new WeatherScreen(this))).bounds(width / 2 + 4, top + 32, column(), 20).build());
-        toggle("Campfire smoke", 4, () -> settings.smoke, () -> settings.smoke = !settings.smoke);
+        toggle("Campfire smoke", 0, () -> settings.smoke, () -> settings.smoke = !settings.smoke);
         addRenderableWidget(Button.builder(Component.literal("Reset ambient"), button -> {
             WindBiomes.SETTINGS.density.clear();
             settings.smoke = true;
@@ -78,8 +76,8 @@ public final class WindBiomeScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor draw, int mouseX, int mouseY, float delta) {
         super.extractRenderState(draw, mouseX, mouseY, delta);
         draw.centeredText(font, title, width / 2, height / 2 - 89, 0xff89ede5);
-        draw.centeredText(font, "Rain, snow, sand and shrubs", width / 2 + 4 + column() / 2, height / 2 - 30, 0xffcfebff);
-        draw.centeredText(font, "by biome and weather", width / 2 + 4 + column() / 2, height / 2 - 17, 0xffcfebff);
+        draw.centeredText(font, "Smoke rises first, then", width / 2 + 4 + column() / 2, height / 2 - 30, 0xffcfebff);
+        draw.centeredText(font, "follows the local wind.", width / 2 + 4 + column() / 2, height / 2 - 17, 0xffcfebff);
         draw.centeredText(font, "0% turns off each ambient particle effect.", width / 2, height / 2 - 76, 0xffb0c9df);
     }
 

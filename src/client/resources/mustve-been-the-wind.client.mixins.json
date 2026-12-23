@@ -1,6 +1,7 @@
 {
 	"required": true,
 	"package": "com.example.dynamicwind.client.mixin",
+	"plugin": "com.example.dynamicwind.client.RendererMixins",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"HangingSignChunkMixin",

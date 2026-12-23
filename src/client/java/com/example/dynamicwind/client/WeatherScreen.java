@@ -20,8 +20,13 @@ final class WeatherScreen extends Screen {
     private int page, left, top, span;
 
     WeatherScreen(Screen parent) {
+        this(parent, false);
+    }
+
+    WeatherScreen(Screen parent, boolean storm) {
         super(Component.literal("Weather particles"));
         this.parent = parent;
+        this.storm = storm;
     }
 
     private Button button(String text, int x, int y, int w, Runnable click) {

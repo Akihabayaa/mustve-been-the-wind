@@ -19,7 +19,7 @@ public final class WindScreen extends Screen {
         BLOCKS("Blocks & cloth", "Movement strength   /   0% turns off"),
         PLANTS("Vegetation", "Movement strength   /   0% turns off"),
         PARTICLES("Particles", "Drift and spawn rates   /   0% turns off"),
-        WEATHER("Weather", "Personal effects and weather presets"),
+        WEATHER("Weather", "Rain, snow and sandstorms"),
         AUDIO("Sound", "Flight and environmental audio"),
         MAP("Forecast", "Choose layers on the wind map"),
         TEST("Testing", "Diagnostics and manual wind");
@@ -87,7 +87,6 @@ public final class WindScreen extends Screen {
             case BLOCKS -> {
                 amount("Hanging lanterns", s.lantern, v -> s.lantern = v, "Hanging lanterns pivot from their chain in strong wind.");
                 amount("Hanging signs", s.sign, v -> s.sign = v, "Boards and their text swing together in gusts.");
-                amount("Cobwebs", s.web, v -> s.web = v, "Subtle deformation on webs exposed to the sky.");
                 amount("Banners", s.banner, v -> s.banner = v, "Adds wind pressure to standing and wall banners.");
                 amount("Capes", s.cape, v -> s.cape = v, "Adds lean and flutter to visible capes. Preview one in Testing.");
             }
@@ -107,9 +106,8 @@ public final class WindScreen extends Screen {
                 link("Biome particles & smoke", () -> new WindBiomeScreen(this), "Ambient particle rates and campfire smoke.");
             }
             case WEATHER -> {
-                link("Weather particles", () -> new WeatherScreen(this), "Set rain, snow, sand and shrubs by weather and biome.");
-                link("Biome particles & smoke", () -> new WindBiomeScreen(this), "Tune clear weather particles and windblown smoke.");
-                link("Wind controls", () -> new WindControls(this), "Test steady winds, highways and updrafts in a private world.");
+                link("Rain settings", () -> new WeatherScreen(this), "Set rain, snow, sand and shrubs during ordinary rain.");
+                link("Thunderstorm settings", () -> new WeatherScreen(this, true), "Set heavier precipitation and blowing sand during thunder.");
             }
             case AUDIO -> {
                 toggle("Flight audio", () -> s.sound, () -> s.sound = !s.sound, "Play a rush of air while gliding downwind.");
@@ -190,7 +188,7 @@ public final class WindScreen extends Screen {
             case GAME -> minecraft.getSingleplayerServer() != null && !minecraft.getSingleplayerServer().isPublished()
                 ? "Fire can spread farther downwind." : "Edit in a private solo world.";
             case WEATHER -> "Choose Rain or Thunder per biome.";
-            case PLANTS -> "Uses the stock terrain shader.";
+            case PLANTS -> "Shader packs may control plant motion.";
             default -> "Hover over a setting for help.";
         };
         draw.centeredText(font, note, x + span / 2, top + 186, page == Page.GAME ? 0xffffce58 : 0xffb0c9df);

@@ -9,6 +9,7 @@ public final class WindChecks {
         check(full > 0 && full < thermal.lift() / 2 && thermal.glideLift(0.5, 0, 0) < full, "glide speed ramp");
         check(thermal.glideLift(0, 0, 1) == full && thermal.glideLift(1, 0.2, 0) == 0, "bounded climb");
         checkTerrain(east);
+        checkFieldMotion();
         Wind uniform = Wind.sample(56, 155, 65, 0, 1, 63, 0, 0, false, false, false, false);
         check(uniform.highway() == 0 && uniform.lift() == 0 && Math.abs(uniform.speed() - 5.2) < 1e-8,
             "disable altitude, gusts, lanes and thermals");
@@ -58,6 +59,27 @@ public final class WindChecks {
             double factor = w.speedFactor(0.7, -0.8);
             check(factor >= 0.988 && factor <= 1.0091, "bounded speed");
             check(w.lift() >= 0 && w.lift() <= 0.048, "bounded lift");
+        }
+    }
+
+    private static void checkFieldMotion() {
+        FieldMotion near = null, far = null;
+        // A rotating wind of constant magnitude must not speed up with distance from spawn.
+        for (int tick = 0; tick < 2400; tick++) {
+            double a = tick * 0.007;
+            Wind wind = new Wind(Math.cos(a), Math.sin(a), 0, 0);
+            int x = tick / 7, z = -tick / 13;
+            var before = far;
+            near = FieldMotion.advance(near, x, z, tick, wind);
+            far = FieldMotion.advance(far, x + 12000000, z - 18000000, tick, wind);
+            check(near.phaseAt(x + 3, z - 5, 0.4) == far.phaseAt(x + 12000003, z - 18000005, 0.4),
+                "field phase independent of world coordinates");
+            if (before != null) {
+                double end = before.phaseAt(12000007, -18000008, 1);
+                double start = far.phaseAt(12000007, -18000008, 0);
+                check(Math.abs(Math.IEEEremainder(start - end, Math.TAU)) < 1e-10, "continuous field across ticks");
+                check(Math.abs(far.rate() - before.rate()) < 1e-10, "steady wave speed while turning");
+            }
         }
     }
 
